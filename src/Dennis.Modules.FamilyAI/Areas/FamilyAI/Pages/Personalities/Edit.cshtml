@@ -66,8 +66,9 @@
         <legend>Beteende</legend>
         <div class="field">
             <label asp-for="Input.Instructions">Personlighetsinstruktioner</label>
-            <textarea asp-for="Input.Instructions" class="input" rows="5"
+            <textarea asp-for="Input.Instructions" class="input" rows="8"
                       placeholder="Beskriv hur personligheten ska bete sig, vad den vet och hur den svarar…"></textarea>
+            <span class="field-hint">Används som systemprompt både i textchatten och i live-röstsamtal.</span>
         </div>
         <div class="field">
             <label asp-for="Input.SpeakingStyle">Talstil</label>
@@ -115,10 +116,22 @@
                 </span>
             </div>
         }
+        <div class="field field-checkbox">
+            <label>
+                <input asp-for="Input.ManageAgent" type="checkbox" />
+                Låt dennis skapa och uppdatera live-agenten i ElevenLabs
+            </label>
+            <span class="field-hint">
+                Rekommenderas. Vid varje sparning skickas instruktioner, röst, språk och gränser
+                (max samtalslängd, samtidiga samtal, dagstak) till en privat agent.
+            </span>
+        </div>
         <div class="field">
             <label asp-for="Input.ElevenLabsAgentId">ElevenLabs Agent ID (live-samtal)</label>
             <input asp-for="Input.ElevenLabsAgentId" class="input" autocomplete="off"
-                   placeholder="Valfritt – krävs endast för live-röstsamtal" />
+                   readonly="@(Model.Input.ManageAgent && Model.Input.ElevenLabsAgentId is not null)"
+                   placeholder="Skapas automatiskt – eller klistra in ett eget Agent ID" />
+            <span class="field-hint">Ange bara ett eget ID om du har byggt agenten själv i ElevenLabs och avmarkerat rutan ovan.</span>
         </div>
         <div class="field field-checkbox">
             <label>

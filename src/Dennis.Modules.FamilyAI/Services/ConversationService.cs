@@ -198,8 +198,22 @@ public class ConversationService(
         foreach (var personality in responders)
         {
             ct.ThrowIfCancellationRequested();
-            var reply = await chatProvider.GenerateReplyAsync(
-                new ChatContext(personality, historyTuples, userDisplayName, limits.MaxResponseLength), ct);
+            string reply;
+            try
+            {
+                reply = await chatProvider.GenerateReplyAsync(
+                    new ChatContext(personality, historyTuples, userDisplayName, limits.MaxResponseLength), ct);
+            }
+            catch (Exception ex) when (ex is HttpRequestException
+                                       || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+            {
+                // Nothing has been saved yet, so the failed turn leaves no partial history.
+                // Provider messages are sanitized; transport errors (with inner exceptions) are not shown.
+                return new PostMessageResult(false, ex is HttpRequestException { InnerException: null }
+                    ? ex.Message
+                    : "AI-tjänsten kunde inte nås. Försök igen om en stund.", []);
+            }
+
             var assistantMessage = new ConversationMessage
             {
                 ConversationId = conversation.Id,

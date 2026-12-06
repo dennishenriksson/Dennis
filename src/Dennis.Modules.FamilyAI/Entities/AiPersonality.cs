@@ -39,6 +39,12 @@ public class AiPersonality
     /// <summary>Optional ElevenLabs conversational agent for live mode.</summary>
     public string? ElevenLabsAgentId { get; set; }
 
+    /// <summary>
+    /// True when the portal owns the agent configuration and pushes prompt, voice and limits
+    /// to ElevenLabs on save. False for agents configured manually in ElevenLabs.
+    /// </summary>
+    public bool ElevenLabsAgentManaged { get; set; }
+
     public bool IsEnabled { get; set; } = true;
 
     public int DisplayOrder { get; set; }

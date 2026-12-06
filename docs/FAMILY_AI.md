@@ -38,19 +38,23 @@ guesses who is speaking.
 
 ### Chat providers
 
-`IChatProvider` abstracts reply generation, keeping the door open for a separate language-model
-provider later:
+`IChatProvider` abstracts reply generation:
 
-- **MockChatProvider** — development & automated tests only (`Development` environment or
-  `FamilyAI:UseMockChat=true`). Clearly labeled in the UI ("Utvecklingsläge – svaren är
-  simulerade") and inside each reply. Never makes paid API calls.
+- **OpenAiChatProvider** — real text replies through an OpenAI-compatible Chat Completions API
+  (`FamilyAI:Chat:ApiKey`, `Model`, `BaseUrl`). Always preferred when configured. Errors are
+  shown to the user as sanitized Swedish messages; nothing is saved on failure.
+- **MockChatProvider** — development & automated tests only (`Development` environment, or
+  `FamilyAI:UseMockChat=true` in a non-Production environment — never in Production). Clearly
+  labeled in the UI ("Utvecklingsläge – svaren är simulerade") and inside each reply.
 - **UnavailableChatProvider** — production default when nothing is configured: the UI shows an
   informative unavailable state instead of fabricated responses.
 
-> **Note:** ElevenLabs is a voice platform; its agents provide realtime voice conversations.
-> Text-chat replies currently require either the mock provider or a future text-generation
-> provider behind `IChatProvider`. This is a documented, deliberate seam — no second paid AI
-> provider is introduced in the first version.
+### Personality prompt
+
+`PersonalityPromptBuilder` turns a personality (instructions, speaking style, interests, humor,
+typical phrases, language) into one system prompt shared by text chat and live voice agents.
+Fixed rules are always added: the personality is an AI, answers in the preferred language,
+admits uncertainty, and keeps voice answers short and spoken (text answers as plain text).
 
 ### Voice playback (TTS)
 
@@ -99,12 +103,20 @@ dashboard. No paid API calls happen in automated tests.
    variables in production).
 3. Check `/admin/integrations` — the owner status page verifies connectivity.
 4. Edit a personality: the voice dropdown now lists the account's voices (`GET /v2/voices`).
-5. For live conversations: create a **private** agent in the ElevenLabs Agents platform, store
-   its Agent ID on the personality, then set `ElevenLabs__LiveConversationsEnabled=true`.
+5. For live conversations: keep "Låt dennis skapa och uppdatera live-agenten i ElevenLabs"
+   checked and save the personality. The app then creates (or updates) a **private** agent
+   (`POST /v1/convai/agents/create`, `PATCH /v1/convai/agents/{id}`) with the personality
+   prompt, voice, language, `ElevenLabs:AgentLlm`, `max_duration_seconds =
+   UsageLimits:MaxLiveSessionSeconds`, signed-URL auth, call limits
+   (`AgentConcurrencyLimit`, `AgentDailyLimit`) and voice recording disabled. Finally set
+   `ElevenLabs__LiveConversationsEnabled=true`. Uncheck the box to link a hand-built agent by
+   ID instead (the app will then never modify it). Deleting a personality does not delete its
+   agent in ElevenLabs.
 
 ### Approved voice workflow (no direct cloning in-app)
 
-The application deliberately does not upload or clone voices. To add a voice:
+The application deliberately does not upload or clone voices (agents are managed in-app, voices
+are not). To add a voice:
 
 1. Create/clone the voice in the ElevenLabs dashboard (observing their consent and ownership
    requirements — Instant/Professional Voice Cloning rules apply).

@@ -85,6 +85,85 @@ public class ElevenLabsClient(
         return new ConversationSession(Token: null, SignedUrl: payload.SignedUrl, AgentId: agentId);
     }
 
+    public async Task<string> UpsertAgentAsync(ElevenLabsAgentDefinition definition, string? agentId,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureConfigured();
+        ArgumentException.ThrowIfNullOrWhiteSpace(definition.VoiceId);
+        var body = BuildAgentBody(definition);
+
+        if (!string.IsNullOrWhiteSpace(agentId))
+        {
+            // https://elevenlabs.io/docs/api-reference/agents/update
+            using var update = await httpClient.PatchAsJsonAsync(
+                $"/v1/convai/agents/{Uri.EscapeDataString(agentId)}", body, JsonOptions, cancellationToken);
+            if (update.StatusCode != HttpStatusCode.NotFound)
+            {
+                await EnsureSuccessAsync(update, "agent update", cancellationToken);
+                return agentId;
+            }
+
+            logger.LogInformation("Managed ElevenLabs agent no longer exists; creating a new one");
+        }
+
+        // https://elevenlabs.io/docs/api-reference/agents/create
+        using var create = await httpClient.PostAsJsonAsync("/v1/convai/agents/create", body, JsonOptions,
+            cancellationToken);
+        await EnsureSuccessAsync(create, "agent creation", cancellationToken);
+        var payload = await create.Content.ReadFromJsonAsync<CreateAgentResponse>(JsonOptions, cancellationToken);
+        if (string.IsNullOrWhiteSpace(payload?.AgentId))
+        {
+            throw new HttpRequestException("ElevenLabs returned an empty agent id.");
+        }
+
+        return payload.AgentId;
+    }
+
+    private Dictionary<string, object?> BuildAgentBody(ElevenLabsAgentDefinition definition)
+    {
+        var opts = options.Value;
+        return new Dictionary<string, object?>
+        {
+            ["name"] = definition.Name,
+            ["tags"] = new[] { "dennis-managed" },
+            ["conversation_config"] = new Dictionary<string, object?>
+            {
+                ["agent"] = new Dictionary<string, object?>
+                {
+                    ["first_message"] = definition.FirstMessage,
+                    ["language"] = definition.Language,
+                    ["prompt"] = new Dictionary<string, object?>
+                    {
+                        ["prompt"] = definition.Prompt,
+                        ["llm"] = opts.AgentLlm,
+                        ["timezone"] = "Europe/Stockholm",
+                    },
+                },
+                ["tts"] = new Dictionary<string, object?>
+                {
+                    ["voice_id"] = definition.VoiceId,
+                    ["model_id"] = opts.AgentTtsModelId,
+                },
+                ["conversation"] = new Dictionary<string, object?>
+                {
+                    ["max_duration_seconds"] = definition.MaxDurationSeconds,
+                },
+            },
+            ["platform_settings"] = new Dictionary<string, object?>
+            {
+                // Private agent: conversations can only start through server-issued signed URLs.
+                ["auth"] = new Dictionary<string, object?> { ["enable_auth"] = true },
+                ["call_limits"] = new Dictionary<string, object?>
+                {
+                    ["agent_concurrency_limit"] = opts.AgentConcurrencyLimit,
+                    ["daily_limit"] = opts.AgentDailyLimit,
+                    ["bursting_enabled"] = false,
+                },
+                ["privacy"] = new Dictionary<string, object?> { ["record_voice"] = false },
+            },
+        };
+    }
+
     public async Task<(bool Ok, string Message)> CheckHealthAsync(CancellationToken cancellationToken = default)
     {
         if (!IsConfigured)
@@ -169,5 +248,11 @@ public class ElevenLabsClient(
     {
         [JsonPropertyName("signed_url")]
         public string? SignedUrl { get; set; }
+    }
+
+    private sealed class CreateAgentResponse
+    {
+        [JsonPropertyName("agent_id")]
+        public string? AgentId { get; set; }
     }
 }

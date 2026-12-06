@@ -1,14 +1,23 @@
 using System.ComponentModel.DataAnnotations;
 using Dennis.Core.Abstractions;
+using Dennis.Core.Options;
 using Dennis.Modules.FamilyAI.Data;
 using Dennis.Modules.FamilyAI.Entities;
+using Dennis.Modules.FamilyAI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Dennis.Modules.FamilyAI.Areas.FamilyAI.Pages.Personalities;
 
-public class EditModel(FamilyAiDbContext dbContext, IElevenLabsClient elevenLabs) : PageModel
+public class EditModel(
+    FamilyAiDbContext dbContext,
+    IElevenLabsClient elevenLabs,
+    IOptions<UsageLimitOptions> usageLimits,
+    IAuditLogger audit,
+    ILogger<EditModel> logger) : PageModel
 {
     [BindProperty]
     public InputModel Input { get; set; } = new();
@@ -58,6 +67,9 @@ public class EditModel(FamilyAiDbContext dbContext, IElevenLabsClient elevenLabs
         [MaxLength(64)]
         public string? ElevenLabsAgentId { get; set; }
 
+        /// <summary>Let the portal create and update the live agent in ElevenLabs.</summary>
+        public bool ManageAgent { get; set; } = true;
+
         public bool IsEnabled { get; set; } = true;
 
         public int DisplayOrder { get; set; }
@@ -94,6 +106,8 @@ public class EditModel(FamilyAiDbContext dbContext, IElevenLabsClient elevenLabs
                 PreferredLanguage = personality.PreferredLanguage,
                 ElevenLabsVoiceId = personality.ElevenLabsVoiceId,
                 ElevenLabsAgentId = personality.ElevenLabsAgentId,
+                // Existing manually configured agents stay manual until the owner opts in.
+                ManageAgent = personality.ElevenLabsAgentManaged || personality.ElevenLabsAgentId is null,
                 IsEnabled = personality.IsEnabled,
                 DisplayOrder = personality.DisplayOrder,
                 VoiceIsRealPerson = personality.VoiceIsRealPerson,
@@ -148,14 +162,72 @@ public class EditModel(FamilyAiDbContext dbContext, IElevenLabsClient elevenLabs
         personality.TypicalPhrases = Input.TypicalPhrases.Trim();
         personality.PreferredLanguage = Input.PreferredLanguage.Trim();
         personality.ElevenLabsVoiceId = NullIfEmpty(Input.ElevenLabsVoiceId);
-        personality.ElevenLabsAgentId = NullIfEmpty(Input.ElevenLabsAgentId);
+        if (!Input.ManageAgent)
+        {
+            personality.ElevenLabsAgentId = NullIfEmpty(Input.ElevenLabsAgentId);
+        }
+        else if (!personality.ElevenLabsAgentManaged)
+        {
+            // Taking over a manual agent id: update that agent in place.
+            personality.ElevenLabsAgentId = NullIfEmpty(Input.ElevenLabsAgentId) ?? personality.ElevenLabsAgentId;
+        }
+
+        personality.ElevenLabsAgentManaged = Input.ManageAgent;
         personality.IsEnabled = Input.IsEnabled;
         personality.DisplayOrder = Input.DisplayOrder;
         personality.VoiceIsRealPerson = Input.VoiceIsRealPerson;
         personality.VoiceConsentNote = NullIfEmpty(Input.VoiceConsentNote);
 
         await dbContext.SaveChangesAsync(ct);
+
+        if (personality.ElevenLabsAgentManaged)
+        {
+            TempData["StatusMessage"] = await SyncAgentAsync(personality, ct);
+        }
+
         return RedirectToPage("Index");
+    }
+
+    private async Task<string> SyncAgentAsync(AiPersonality personality, CancellationToken ct)
+    {
+        if (!elevenLabs.IsConfigured)
+        {
+            return $"{personality.Name} sparades. Live-agenten skapas när ElevenLabs är anslutet.";
+        }
+
+        if (personality.ElevenLabsVoiceId is null)
+        {
+            return $"{personality.Name} sparades. Välj en röst för att skapa live-agenten.";
+        }
+
+        try
+        {
+            var definition = new ElevenLabsAgentDefinition(
+                Name: $"dennis – {personality.Name}",
+                Prompt: PersonalityPromptBuilder.Build(personality, forVoice: true),
+                FirstMessage: PersonalityPromptBuilder.FirstMessage(personality),
+                Language: personality.PreferredLanguage,
+                VoiceId: personality.ElevenLabsVoiceId,
+                MaxDurationSeconds: usageLimits.Value.MaxLiveSessionSeconds);
+            var agentId = await elevenLabs.UpsertAgentAsync(definition, personality.ElevenLabsAgentId, ct);
+            if (agentId != personality.ElevenLabsAgentId)
+            {
+                personality.ElevenLabsAgentId = agentId;
+                await dbContext.SaveChangesAsync(ct);
+            }
+
+            await audit.LogAsync("familyai", "agent-synced", User.FindFirst(
+                System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, personality.Id.ToString(),
+                cancellationToken: ct);
+            return $"{personality.Name} sparades och live-agenten är uppdaterad i ElevenLabs.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException
+                                   || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            logger.LogWarning(ex, "Agent sync failed for personality {PersonalityId}", personality.Id);
+            var reason = ex is HttpRequestException ? ex.Message : "ElevenLabs svarade inte i tid.";
+            return $"{personality.Name} sparades, men live-agenten kunde inte uppdateras: {reason}";
+        }
     }
 
     private async Task LoadVoicesAsync(CancellationToken ct)

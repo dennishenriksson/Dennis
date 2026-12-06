@@ -49,6 +49,9 @@ namespace Dennis.Modules.FamilyAI.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
+                    b.Property<bool>("ElevenLabsAgentManaged")
+                        .HasColumnType("bit");
+
                     b.Property<string>("ElevenLabsVoiceId")
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");

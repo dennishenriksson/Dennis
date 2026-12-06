@@ -10,6 +10,18 @@ public record SpeechResult(byte[] Audio, string ContentType);
 public record ConversationSession(string? Token, string? SignedUrl, string AgentId);
 
 /// <summary>
+/// Desired configuration of a portal-managed conversational agent. Limits are applied by
+/// ElevenLabs itself, so they hold even if a signed URL is reused.
+/// </summary>
+public record ElevenLabsAgentDefinition(
+    string Name,
+    string Prompt,
+    string FirstMessage,
+    string Language,
+    string VoiceId,
+    int MaxDurationSeconds);
+
+/// <summary>
 /// Server-side ElevenLabs client. The API key never leaves the server.
 /// Implementations must throw <see cref="ElevenLabsUnavailableException"/> when the
 /// integration is not configured.
@@ -28,6 +40,13 @@ public interface IElevenLabsClient
 
     /// <summary>Obtains a short-lived realtime conversation credential for a private agent.</summary>
     Task<ConversationSession> CreateConversationSessionAsync(string agentId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Creates a private agent, or updates <paramref name="agentId"/> when given. Falls back to
+    /// creating a new agent when the existing one no longer exists. Returns the agent id.
+    /// </summary>
+    Task<string> UpsertAgentAsync(ElevenLabsAgentDefinition definition, string? agentId,
         CancellationToken cancellationToken = default);
 
     /// <summary>Verifies connectivity and credentials (used by the owner status page).</summary>

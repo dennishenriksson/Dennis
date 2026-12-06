@@ -41,6 +41,10 @@ not overwrite them
 | `ElevenLabs__Enabled` | `false` until a key is configured |
 | `ElevenLabs__ApiKey` | ElevenLabs API key (when enabling) |
 | `ElevenLabs__LiveConversationsEnabled` | `false` (enable only after verifying agents) |
+| `ElevenLabs__AgentLlm` | optional: LLM for app-managed agents (default `gemini-2.5-flash`) |
+| `FamilyAI__Chat__ApiKey` | OpenAI (or compatible) API key for text-chat replies |
+| `FamilyAI__Chat__Model` | optional: chat model (default `gpt-5.4-mini`) |
+| `FamilyAI__Chat__BaseUrl` | optional: OpenAI-compatible endpoint (default `https://api.openai.com/v1`) |
 | `DataProtection__KeyPath` | optional: a private folder path outside wwwroot; omit to store keys in the database (default, recommended) |
 
 Optional one-time bootstrap (remove after first login!):

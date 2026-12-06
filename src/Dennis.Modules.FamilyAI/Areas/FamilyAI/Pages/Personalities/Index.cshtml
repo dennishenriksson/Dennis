@@ -17,6 +17,11 @@
     <a class="btn btn-primary" href="/apps/family-ai/personalities/edit">Ny personlighet</a>
 </div>
 
+@if (TempData["StatusMessage"] is string status)
+{
+    <div class="alert alert-info" role="status">@status</div>
+}
+
 @if (Model.Personalities.Count == 0)
 {
     <div class="card empty-state">

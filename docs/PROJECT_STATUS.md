@@ -4,19 +4,20 @@
 
 Last updated: 2026-12-06
 
-## Current state: implemented locally; first MonsterASP deploy uploaded, not yet running
+## Current state: deployed and running on MonsterASP (`https://dennis.runasp.net`)
 
-The solution builds, all automated tests pass (10 unit, 23 integration, 5 Playwright E2E),
+The solution builds, all automated tests pass (19 unit, 23 integration, 5 Playwright E2E),
 and `dotnet publish` produces a deployable artifact. Known gaps (not yet production-ready):
 owner binding relies on `Portal:OwnerEmail` + `IsOwner` rather than a persisted immutable owner
-ID; the mock chat provider can be enabled by configuration outside Development; live voice
-duration/concurrency limits are not enforced; no real text-generation provider; English
-localization is incomplete.
+ID; per-user live session concurrency is not enforced in the app (managed agents carry
+ElevenLabs-side duration/concurrency/daily limits); real AI providers (OpenAI chat, managed
+ElevenLabs agents) are unit-tested against fakes but not yet verified against live accounts;
+English localization is incomplete.
 
-**Deployment (2026-12-06):** the Release build was uploaded via WebDeploy to
-`dennis.runasp.net` (site114882). Startup fails with HTTP 500.30, as intended, because the
-required production configuration is not set yet (confirmed via stdout log). The site has no
-SQL database yet, and HTTPS on `dennis.runasp.net` did not respond at the time.
+**Deployment (2026-12-06):** deployed via WebDeploy to `dennis.runasp.net` (site114882) with
+environment variables set in the MonsterASP panel and database migrations applied from the
+idempotent scripts. `/health` returns 200 over HTTPS. Releases containing new migrations
+(e.g. `AddManagedElevenLabsAgent`) require running the regenerated scripts **before** deploying.
 
 ### Implemented
 
@@ -46,7 +47,12 @@ SQL database yet, and HTTPS on `dennis.runasp.net` did not respond at the time.
 - Personalities (owner-administered, consent requirements for real-person voices)
 - Conversation modes: individual, family chat, discussion, random; live mode feature-flagged
 - Strict per-user conversation isolation (query-level, integration-tested)
-- Clearly labeled mock chat provider (dev/tests only); informative unavailable state otherwise
+- Real text chat via an OpenAI-compatible provider (`FamilyAI:Chat:*`), preferred when configured
+- Shared personality system prompt (`PersonalityPromptBuilder`) for chat and live agents
+- App-managed private ElevenLabs agents: created/updated on personality save (prompt, voice,
+  language, LLM, max duration, signed-URL auth, call limits, no voice recording)
+- Clearly labeled mock chat provider (Development/tests only, never in Production);
+  informative unavailable state otherwise
 - Server-side ElevenLabs client — voices (v2), TTS with daily per-user cap, signed live-session
   URLs issued only after authorization; endpoints verified against official docs 2026-12-06
 - Polished chat UI: avatars, AI badges, typing indicator, cancellation, TTS playback,
@@ -63,25 +69,27 @@ SQL database yet, and HTTPS on `dennis.runasp.net` did not respond at the time.
 
 1. **Repository visibility**: `dennishenriksson/Dennis` is currently **PUBLIC**; the spec
    prefers private. Change under Settings → General → Danger Zone (not done without authorization). ⚠️
-2. **MonsterASP** (site created, files uploaded): create the MSSQL database, set environment
-   variables (Scripting → Environment variables), run the migration scripts, enable HTTPS,
-   configure WebDeploy secrets + `PORTAL_PUBLIC_BASE_URL` variable (docs/DEPLOYMENT.md).
+2. **MonsterASP** (running): configure WebDeploy secrets + `PORTAL_PUBLIC_BASE_URL` variable
+   for the GitHub deploy workflow (docs/DEPLOYMENT.md).
 3. **SMTP**: configure `Email__*` to enable invitations/password reset emails in production.
-4. **ElevenLabs**: set `ElevenLabs__ApiKey` + `ElevenLabs__Enabled=true`; optionally create
-   private agents and enable `ElevenLabs__LiveConversationsEnabled` for live voice.
+4. **AI providers**: set `FamilyAI__Chat__ApiKey` for text chat; set `ElevenLabs__ApiKey` +
+   `ElevenLabs__Enabled=true`, create voices in ElevenLabs, save personalities with a voice so
+   the app creates their agents, then enable `ElevenLabs__LiveConversationsEnabled`.
 5. **Owner bootstrap in production**: set `Portal__OwnerBootstrapPassword` once, log in,
    remove it (or configure SMTP first and use the emailed setup link).
 
 ## Known limitations
 
-- Text-chat AI replies currently come from the mock provider only; a real text-generation
-  provider is a documented future seam behind `IChatProvider` (docs/FAMILY_AI.md).
+- OpenAI chat and managed ElevenLabs agents are verified only against fake HTTP handlers; the
+  first live use should be checked (model names are configurable if an account lacks access).
+  ElevenLabs agents have no built-in web search, so answers rely on the LLM's own knowledge.
+- Deleting a personality does not delete its managed agent in ElevenLabs.
 - Live voice mode is implemented but unverified against a live ElevenLabs agent (requires a
   configured account); it stays feature-flagged off by default.
 - UI string extraction to .resx is partial: the localization infrastructure is in place
   (sv-SE default, en-US registered) but most strings are Swedish inline.
-- `MaxLiveSessionSeconds` / `MaxConcurrentSessionsPerUser` are configured but enforcement
-  depends on the live-mode integration being verified.
+- `MaxConcurrentSessionsPerUser` is configured but not enforced in the app; managed agents get
+  `MaxLiveSessionSeconds` as their ElevenLabs max duration.
 - E2E tests require Playwright Chromium (`playwright.ps1 install chromium`); they are not run
   in CI by default.
 

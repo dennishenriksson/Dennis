@@ -46,16 +46,53 @@ public class FamilyAiModule : IDennisModule
         services.AddScoped<ConversationService>();
         services.AddSingleton<UsageTracker>();
 
-        // The mock provider is restricted to Development and automated tests
-        // (tests opt in via FamilyAI:UseMockChat). Production without a provider
-        // gets an informative unavailable state — never fabricated responses.
-        services.AddScoped<IChatProvider>(provider =>
+        services.AddOptions<FamilyAiChatOptions>().BindConfiguration(FamilyAiChatOptions.SectionName);
+        services.AddHttpClient<OpenAiChatProvider>((provider, client) =>
         {
-            var environment = provider.GetRequiredService<IHostEnvironment>();
-            var configuration = provider.GetRequiredService<IConfiguration>();
-            var useMock = environment.IsDevelopment() || configuration.GetValue<bool>("FamilyAI:UseMockChat");
-            return useMock ? new MockChatProvider() : new UnavailableChatProvider();
+            var chat = provider.GetRequiredService<IOptions<FamilyAiChatOptions>>().Value;
+            client.BaseAddress = new Uri(chat.BaseUrl.TrimEnd('/') + "/");
+            client.Timeout = TimeSpan.FromSeconds(chat.TimeoutSeconds);
+            if (!string.IsNullOrWhiteSpace(chat.ApiKey))
+            {
+                client.DefaultRequestHeaders.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", chat.ApiKey);
+            }
         });
+
+        services.AddScoped<IChatProvider>(provider => SelectChatProvider(
+            provider.GetRequiredService<IHostEnvironment>(),
+            provider.GetRequiredService<IConfiguration>(),
+            provider.GetRequiredService<IOptions<FamilyAiChatOptions>>().Value) switch
+        {
+            ChatProviderKind.OpenAi => provider.GetRequiredService<OpenAiChatProvider>(),
+            ChatProviderKind.Mock => new MockChatProvider(),
+            _ => new UnavailableChatProvider(),
+        });
+    }
+
+    public enum ChatProviderKind
+    {
+        Unavailable,
+        Mock,
+        OpenAi,
+    }
+
+    /// <summary>
+    /// A configured real provider always wins. The mock is restricted to Development and
+    /// automated tests (FamilyAI:UseMockChat) and can never be enabled in Production, so
+    /// production never shows fabricated responses.
+    /// </summary>
+    public static ChatProviderKind SelectChatProvider(IHostEnvironment environment, IConfiguration configuration,
+        FamilyAiChatOptions chatOptions)
+    {
+        if (chatOptions.IsConfigured)
+        {
+            return ChatProviderKind.OpenAi;
+        }
+
+        var useMock = environment.IsDevelopment()
+                      || (!environment.IsProduction() && configuration.GetValue<bool>("FamilyAI:UseMockChat"));
+        return useMock ? ChatProviderKind.Mock : ChatProviderKind.Unavailable;
     }
 
     public void ConfigureRazorPages(RazorPagesOptions options)
