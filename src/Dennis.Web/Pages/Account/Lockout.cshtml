@@ -1,0 +1,15 @@
+@page "/account/lockout"
+@model Dennis.Web.Pages.Account.LockoutModel
+@{
+    ViewData["Title"] = "Kontot är låst";
+}
+
+<div class="auth-card">
+    <a class="wordmark" href="/">dennis<span class="dot">.</span></a>
+    <h1>Kontot är tillfälligt låst</h1>
+    <p class="muted">
+        För många misslyckade inloggningsförsök. Vänta en kvart och försök igen,
+        eller återställ ditt lösenord.
+    </p>
+    <a class="btn btn-primary btn-block" href="/account/forgot-password">Återställ lösenord</a>
+</div>

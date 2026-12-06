@@ -1,0 +1,144 @@
+@page "{id:guid?}"
+@model Dennis.Modules.FamilyAI.Areas.FamilyAI.Pages.Personalities.EditModel
+@{
+    ViewData["Title"] = Model.Id is null ? "Ny personlighet" : "Redigera personlighet";
+}
+
+<div class="page-header">
+    <div>
+        <nav class="breadcrumb" aria-label="Brödsmulor">
+            <a href="/apps/family-ai">Family AI</a>
+            <span aria-hidden="true">/</span>
+            <a href="/apps/family-ai/personalities">Personligheter</a>
+            <span aria-hidden="true">/</span>
+            <span>@ViewData["Title"]</span>
+        </nav>
+        <h1>@ViewData["Title"]</h1>
+        <p class="muted">Personligheter är fiktiva AI-karaktärer och presenteras alltid som AI i konversationer.</p>
+    </div>
+</div>
+
+<form method="post" class="form-grid card">
+    <div asp-validation-summary="ModelOnly" class="alert alert-error" role="alert"></div>
+
+    <fieldset class="form-section">
+        <legend>Grundläggande</legend>
+        <div class="field">
+            <label asp-for="Input.Name">Namn</label>
+            <input asp-for="Input.Name" class="input" autocomplete="off" />
+            <span asp-validation-for="Input.Name" class="field-error"></span>
+        </div>
+        <div class="field-row">
+            <div class="field">
+                <label asp-for="Input.Initials">Initialer (max 3)</label>
+                <input asp-for="Input.Initials" class="input input-sm" autocomplete="off" />
+            </div>
+            <div class="field">
+                <label asp-for="Input.AvatarColor">Avatarfärg</label>
+                <input asp-for="Input.AvatarColor" type="color" class="input input-color" />
+            </div>
+            <div class="field">
+                <label asp-for="Input.DisplayOrder">Sortering</label>
+                <input asp-for="Input.DisplayOrder" type="number" class="input input-sm" />
+            </div>
+        </div>
+        <div class="field">
+            <label asp-for="Input.Description">Beskrivning</label>
+            <input asp-for="Input.Description" class="input" />
+            <span class="field-hint">Kort beskrivning som visas i personlighetsväljaren.</span>
+        </div>
+        <div class="field">
+            <label asp-for="Input.PreferredLanguage">Föredraget språk</label>
+            <select asp-for="Input.PreferredLanguage" class="input input-sm">
+                <option value="sv">Svenska</option>
+                <option value="en">Engelska</option>
+            </select>
+        </div>
+        <div class="field field-checkbox">
+            <label>
+                <input asp-for="Input.IsEnabled" type="checkbox" />
+                Aktiv
+            </label>
+        </div>
+    </fieldset>
+
+    <fieldset class="form-section">
+        <legend>Beteende</legend>
+        <div class="field">
+            <label asp-for="Input.Instructions">Personlighetsinstruktioner</label>
+            <textarea asp-for="Input.Instructions" class="input" rows="5"
+                      placeholder="Beskriv hur personligheten ska bete sig, vad den vet och hur den svarar…"></textarea>
+        </div>
+        <div class="field">
+            <label asp-for="Input.SpeakingStyle">Talstil</label>
+            <input asp-for="Input.SpeakingStyle" class="input" placeholder="T.ex. varm, eftertänksam, snabba repliker…" />
+        </div>
+        <div class="field">
+            <label asp-for="Input.Interests">Intressen (kommaseparerade)</label>
+            <input asp-for="Input.Interests" class="input" placeholder="matlagning, fotboll, historia…" />
+        </div>
+        <div class="field">
+            <label asp-for="Input.Humor">Humor</label>
+            <input asp-for="Input.Humor" class="input" placeholder="T.ex. torr ironi, ordvitsar…" />
+        </div>
+        <div class="field">
+            <label asp-for="Input.TypicalPhrases">Typiska uttryck (ett per rad)</label>
+            <textarea asp-for="Input.TypicalPhrases" class="input" rows="3"></textarea>
+        </div>
+    </fieldset>
+
+    <fieldset class="form-section">
+        <legend>Röst och live-samtal</legend>
+        @if (Model.VoicesAvailable)
+        {
+            <div class="field">
+                <label asp-for="Input.ElevenLabsVoiceId">ElevenLabs-röst</label>
+                <select asp-for="Input.ElevenLabsVoiceId" class="input">
+                    <option value="">Ingen röst</option>
+                    @foreach (var voice in Model.AvailableVoices)
+                    {
+                        <option value="@voice.VoiceId">@voice.Name @(voice.Category is null ? "" : $"({voice.Category})")</option>
+                    }
+                </select>
+                <span class="field-hint">Röster hämtas från det anslutna ElevenLabs-kontot.</span>
+            </div>
+        }
+        else
+        {
+            <div class="field">
+                <label asp-for="Input.ElevenLabsVoiceId">ElevenLabs Voice ID</label>
+                <input asp-for="Input.ElevenLabsVoiceId" class="input" autocomplete="off"
+                       placeholder="Klistra in ett godkänt Voice ID" />
+                <span class="field-hint">
+                    ElevenLabs är inte anslutet – ange ett Voice ID manuellt, eller lämna tomt.
+                    Se docs/FAMILY_AI.md för hur röster godkänns.
+                </span>
+            </div>
+        }
+        <div class="field">
+            <label asp-for="Input.ElevenLabsAgentId">ElevenLabs Agent ID (live-samtal)</label>
+            <input asp-for="Input.ElevenLabsAgentId" class="input" autocomplete="off"
+                   placeholder="Valfritt – krävs endast för live-röstsamtal" />
+        </div>
+        <div class="field field-checkbox">
+            <label>
+                <input asp-for="Input.VoiceIsRealPerson" type="checkbox" />
+                Rösten baseras på en verklig vuxen persons röst
+            </label>
+        </div>
+        <div class="field">
+            <label asp-for="Input.VoiceConsentNote">Samtyckesanteckning</label>
+            <input asp-for="Input.VoiceConsentNote" class="input"
+                   placeholder="Hur och när gav personen sitt informerade samtycke?" />
+            <span asp-validation-for="Input.VoiceConsentNote" class="field-error"></span>
+            <span class="field-hint">
+                Krävs när rösten tillhör en verklig person. Röster för personer under 18 år är inte tillåtna.
+            </span>
+        </div>
+    </fieldset>
+
+    <div class="form-actions">
+        <a class="btn btn-ghost" href="/apps/family-ai/personalities">Avbryt</a>
+        <button type="submit" class="btn btn-primary">Spara</button>
+    </div>
+</form>

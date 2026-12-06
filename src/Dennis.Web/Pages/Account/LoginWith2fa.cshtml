@@ -1,0 +1,27 @@
+@page "/account/login-2fa"
+@model Dennis.Web.Pages.Account.LoginWith2faModel
+@{
+    ViewData["Title"] = "Tvåfaktorsautentisering";
+}
+
+<div class="auth-card">
+    <a class="wordmark" href="/">dennis<span class="dot">.</span></a>
+    <h1>Bekräfta inloggningen</h1>
+    <p class="muted">Ange koden från din autentiseringsapp, eller använd en återställningskod.</p>
+
+    <form method="post" asp-route-returnUrl="@Model.ReturnUrl" asp-route-rememberMe="@Model.RememberMe">
+        <div asp-validation-summary="ModelOnly" class="alert alert-error" role="alert"></div>
+        <div class="field">
+            <label asp-for="Input.Code">Kod</label>
+            <input asp-for="Input.Code" class="input" autocomplete="one-time-code" inputmode="numeric" autofocus />
+            <span asp-validation-for="Input.Code" class="field-error"></span>
+        </div>
+        <div class="field field-checkbox">
+            <label>
+                <input asp-for="Input.UseRecoveryCode" type="checkbox" />
+                Detta är en återställningskod
+            </label>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Verifiera</button>
+    </form>
+</div>

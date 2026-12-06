@@ -1,0 +1,101 @@
+@page "/admin/users"
+@model Dennis.Web.Pages.Admin.Users.IndexModel
+@{
+    ViewData["Title"] = "Användare";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Användare</h1>
+        <p class="muted">Hantera portalens användare, inbjudningar och applikationsåtkomst.</p>
+    </div>
+    <a class="btn btn-primary" href="/admin/users/create">
+        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#plus"/></svg>
+        Bjud in användare
+    </a>
+</div>
+
+@if (Model.StatusMessage is not null)
+{
+    <div class="alert alert-success" role="status">@Model.StatusMessage</div>
+}
+
+<nav class="fa-modes" aria-label="Administration" style="margin-bottom:var(--space-5)">
+    <a class="fa-mode is-active" href="/admin/users">Användare</a>
+    <a class="fa-mode" href="/admin/audit">Säkerhetslogg</a>
+    <a class="fa-mode" href="/admin/integrations">Integrationer</a>
+</nav>
+
+@if (Model.PendingInvitations.Count > 0)
+{
+    <div class="card" style="margin-bottom:var(--space-4)">
+        <h2>Väntande inbjudningar</h2>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Namn</th>
+                        <th scope="col">E-post</th>
+                        <th scope="col">Går ut</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var inv in Model.PendingInvitations)
+                    {
+                        <tr>
+                            <td>@inv.DisplayName</td>
+                            <td>@inv.Email</td>
+                            <td>@inv.ExpiresAtUtc.ToLocalTime().ToString("g")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<div class="card">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Användare</th>
+                    <th scope="col">Appar</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Senast inloggad</th>
+                    <th scope="col"><span class="visually-hidden">Åtgärder</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Users)
+                {
+                    <tr>
+                        <td>
+                            <div class="cell-person">
+                                <span class="avatar avatar-sm">@(string.IsNullOrEmpty(row.User.DisplayName) ? "?" : row.User.DisplayName[..1].ToUpperInvariant())</span>
+                                <div>
+                                    <strong>@row.User.DisplayName</strong>
+                                    @if (row.User.IsOwner)
+                                    {
+                                        <span class="badge badge-warning">Ägare</span>
+                                    }
+                                    <div class="muted">@row.User.Email</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>@(row.User.IsOwner ? "Alla" : (row.ApplicationNames.Count == 0 ? "–" : string.Join(", ", row.ApplicationNames)))</td>
+                        <td>
+                            <span class="badge @(row.User.IsDisabled ? "badge-muted" : "badge-success")">
+                                @(row.User.IsDisabled ? "Avstängd" : "Aktiv")
+                            </span>
+                        </td>
+                        <td>@(row.User.LastLoginAtUtc?.ToLocalTime().ToString("g") ?? "Aldrig")</td>
+                        <td class="cell-actions">
+                            <a class="btn btn-ghost btn-sm" href="/admin/users/edit/@row.User.Id">Hantera</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

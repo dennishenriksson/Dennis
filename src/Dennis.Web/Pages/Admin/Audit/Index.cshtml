@@ -1,0 +1,59 @@
+@page "/admin/audit"
+@model Dennis.Web.Pages.Admin.Audit.IndexModel
+@{
+    ViewData["Title"] = "Säkerhetslogg";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Säkerhetslogg</h1>
+        <p class="muted">De senaste 200 säkerhetsrelevanta händelserna. Känsligt innehåll loggas aldrig.</p>
+    </div>
+</div>
+
+<nav class="fa-modes" aria-label="Administration" style="margin-bottom:var(--space-5)">
+    <a class="fa-mode" href="/admin/users">Användare</a>
+    <a class="fa-mode is-active" href="/admin/audit">Säkerhetslogg</a>
+    <a class="fa-mode" href="/admin/integrations">Integrationer</a>
+</nav>
+
+@if (Model.Events.Count == 0)
+{
+    <div class="card empty-state">
+        <svg class="icon icon-xl" aria-hidden="true"><use href="/icons/sprite.svg#activity"/></svg>
+        <h2>Inga händelser ännu</h2>
+        <p class="muted">Säkerhetshändelser som inloggningar och administrativa ändringar visas här.</p>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Tidpunkt (UTC)</th>
+                        <th scope="col">Kategori</th>
+                        <th scope="col">Händelse</th>
+                        <th scope="col">Användare</th>
+                        <th scope="col">Mål</th>
+                        <th scope="col">Detaljer</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.Events)
+                    {
+                        <tr>
+                            <td>@e.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td><span class="badge badge-muted">@e.Category</span></td>
+                            <td>@e.Action</td>
+                            <td>@Model.ResolveName(e.UserId)</td>
+                            <td>@Model.ResolveName(e.TargetId)</td>
+                            <td class="muted">@e.Details</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

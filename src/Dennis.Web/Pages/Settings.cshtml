@@ -1,0 +1,51 @@
+@page "/settings"
+@model Dennis.Web.Pages.SettingsModel
+@{
+    ViewData["Title"] = "Inställningar";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Inställningar</h1>
+        <p class="muted">Anpassa hur dennis. ser ut och beter sig för dig.</p>
+    </div>
+</div>
+
+<div class="card" style="max-width:560px">
+    <h2>Tema</h2>
+    <p class="muted">Välj mellan ljust, mörkt eller systemets tema. Valet sparas i din webbläsare.</p>
+    <div class="fa-modes" role="group" aria-label="Tema">
+        <button type="button" class="fa-mode" data-theme-choice="system">System</button>
+        <button type="button" class="fa-mode" data-theme-choice="light">Ljust</button>
+        <button type="button" class="fa-mode" data-theme-choice="dark">Mörkt</button>
+    </div>
+</div>
+
+<div class="card" style="max-width:560px; margin-top:var(--space-4)">
+    <h2>Språk</h2>
+    <p class="muted">Standardspråket är svenska. Engelska är förberett.</p>
+    <form method="post" asp-page-handler="Culture" class="field-row">
+        <select name="culture" class="input input-sm">
+            @if (Model.CurrentCulture == "en-US")
+            {
+                <option value="sv-SE">Svenska</option>
+                <option value="en-US" selected>English</option>
+            }
+            else
+            {
+                <option value="sv-SE" selected>Svenska</option>
+                <option value="en-US">English</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-outline">Spara</button>
+    </form>
+</div>
+
+<div class="card" style="max-width:560px; margin-top:var(--space-4)">
+    <h2>Installera som app</h2>
+    <p class="muted">
+        dennis. kan installeras som en app på din enhet.
+        På iPhone: öppna delningsmenyn i Safari och välj <strong>Lägg till på hemskärmen</strong>.
+        På Android och dator erbjuder webbläsaren oftast installation via adressfältet.
+    </p>
+</div>

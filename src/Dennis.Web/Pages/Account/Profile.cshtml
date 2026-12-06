@@ -1,0 +1,109 @@
+@page "/account/profile"
+@model Dennis.Web.Pages.Account.ProfileModel
+@{
+    ViewData["Title"] = "Profil och säkerhet";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Profil och säkerhet</h1>
+        <p class="muted">@Model.DisplayName · @Model.Email</p>
+    </div>
+</div>
+
+@if (Model.StatusMessage is not null)
+{
+    <div class="alert alert-success" role="status">@Model.StatusMessage</div>
+}
+
+@if (Model.NewRecoveryCodes.Count > 0)
+{
+    <div class="card" style="max-width:560px; margin-bottom:var(--space-4)">
+        <h2>Dina återställningskoder</h2>
+        <div class="alert alert-warning" role="alert">
+            Spara koderna på ett säkert ställe – de visas bara en gång.
+            Varje kod kan användas en gång om du tappar åtkomst till din autentiseringsapp.
+        </div>
+        <ul style="columns:2; font-family:ui-monospace,monospace">
+            @foreach (var code in Model.NewRecoveryCodes)
+            {
+                <li>@code</li>
+            }
+        </ul>
+    </div>
+}
+
+<div class="card" style="max-width:560px; margin-bottom:var(--space-4)">
+    <h2>Byt lösenord</h2>
+    <form method="post" asp-page-handler="ChangePassword">
+        <div asp-validation-summary="ModelOnly" class="alert alert-error" role="alert"></div>
+        <div class="field">
+            <label asp-for="Password.Current">Nuvarande lösenord</label>
+            <input asp-for="Password.Current" class="input" type="password" autocomplete="current-password" />
+            <span asp-validation-for="Password.Current" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Password.New">Nytt lösenord</label>
+            <input asp-for="Password.New" class="input" type="password" autocomplete="new-password" />
+            <span asp-validation-for="Password.New" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Password.Confirm">Bekräfta nytt lösenord</label>
+            <input asp-for="Password.Confirm" class="input" type="password" autocomplete="new-password" />
+            <span asp-validation-for="Password.Confirm" class="field-error"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Uppdatera lösenord</button>
+    </form>
+</div>
+
+<div class="card" style="max-width:560px; margin-bottom:var(--space-4)">
+    <h2>Tvåfaktorsautentisering</h2>
+    @if (Model.TwoFactorEnabled)
+    {
+        <p><span class="badge badge-success">Aktiverad</span></p>
+        <p class="muted">Ditt konto skyddas med engångskoder från din autentiseringsapp.</p>
+        <form method="post" asp-page-handler="Disable2fa"
+              onsubmit="return confirm('Vill du stänga av tvåfaktorsautentisering?');">
+            <button type="submit" class="btn btn-outline">Stäng av</button>
+        </form>
+    }
+    else if (Model.AuthenticatorUri is not null)
+    {
+        <ol class="muted" style="padding-left:1.2rem">
+            <li>Öppna din autentiseringsapp (t.ex. Microsoft Authenticator eller 1Password).</li>
+            <li>Lägg till ett konto med nyckeln nedan, eller via otpauth-länken.</li>
+            <li>Ange den sexsiffriga koden för att bekräfta.</li>
+        </ol>
+        <div class="field">
+            <label>Nyckel</label>
+            <code style="user-select:all; overflow-wrap:anywhere">@Model.AuthenticatorKey</code>
+        </div>
+        <div class="field">
+            <label>Länk (öppnas i autentiseringsapp)</label>
+            <code style="user-select:all; overflow-wrap:anywhere; font-size:var(--font-size-xs)">@Model.AuthenticatorUri</code>
+        </div>
+        <form method="post" asp-page-handler="Enable2fa">
+            <div class="field">
+                <label asp-for="TwoFactor.Code">Verifieringskod</label>
+                <input asp-for="TwoFactor.Code" class="input input-sm" inputmode="numeric" autocomplete="one-time-code" />
+            </div>
+            <button type="submit" class="btn btn-primary">Aktivera</button>
+            <a class="btn btn-ghost" href="/account/profile">Avbryt</a>
+        </form>
+    }
+    else
+    {
+        <p class="muted">Skydda ditt konto med engångskoder från en autentiseringsapp (TOTP).</p>
+        <a class="btn btn-outline" href="/account/profile?setup2fa=true">Kom igång</a>
+    }
+</div>
+
+<div class="card" style="max-width:560px">
+    <h2>Sessioner</h2>
+    <p class="muted">
+        Logga ut från alla andra enheter, till exempel om du har varit inloggad på en delad dator.
+    </p>
+    <form method="post" asp-page-handler="RevokeSessions">
+        <button type="submit" class="btn btn-outline">Logga ut överallt</button>
+    </form>
+</div>

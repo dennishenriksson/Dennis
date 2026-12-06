@@ -1,0 +1,55 @@
+@page "/admin/integrations"
+@model Dennis.Web.Pages.Admin.Integrations.IndexModel
+@{
+    ViewData["Title"] = "Integrationer";
+}
+
+<div class="page-header">
+    <div>
+        <h1>Integrationsstatus</h1>
+        <p class="muted">Miljö: @Model.EnvironmentName. Endast portalägaren kan se den här sidan.</p>
+    </div>
+</div>
+
+<nav class="fa-modes" aria-label="Administration" style="margin-bottom:var(--space-5)">
+    <a class="fa-mode" href="/admin/users">Användare</a>
+    <a class="fa-mode" href="/admin/audit">Säkerhetslogg</a>
+    <a class="fa-mode is-active" href="/admin/integrations">Integrationer</a>
+</nav>
+
+<div class="app-grid">
+    <div class="card">
+        <h2>Databas</h2>
+        <p>
+            <span class="badge @(Model.DatabaseHealthy ? "badge-success" : "badge-warning")">
+                @(Model.DatabaseHealthy ? "Ansluten" : "Ej ansluten")
+            </span>
+        </p>
+        <p class="muted">SQL Server via Entity Framework Core.</p>
+    </div>
+
+    <div class="card">
+        <h2>E-post</h2>
+        <p>
+            <span class="badge @(Model.EmailEnabled ? "badge-success" : "badge-warning")">
+                @(Model.EmailEnabled ? "Aktiverad" : "Inte aktiverad")
+            </span>
+        </p>
+        <p class="muted">@Model.EmailStatus</p>
+    </div>
+
+    <div class="card">
+        <h2>ElevenLabs</h2>
+        <p>
+            <span class="badge @(Model.ElevenLabsHealthy ? "badge-success" : Model.ElevenLabsConfigured ? "badge-warning" : "badge-muted")">
+                @(Model.ElevenLabsHealthy ? "Ansluten" : Model.ElevenLabsConfigured ? "Fel" : "Inte konfigurerad")
+            </span>
+        </p>
+        <p class="muted">@Model.ElevenLabsStatus</p>
+        <p class="muted">
+            Live-samtal: <strong>@(Model.LiveEnabled ? "aktiverade" : "avstängda")</strong>.
+            Konfigureras via <code>ElevenLabs__ApiKey</code>, <code>ElevenLabs__Enabled</code> och
+            <code>ElevenLabs__LiveConversationsEnabled</code>.
+        </p>
+    </div>
+</div>

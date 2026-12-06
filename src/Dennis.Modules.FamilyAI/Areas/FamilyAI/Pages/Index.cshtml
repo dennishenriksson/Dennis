@@ -1,0 +1,144 @@
+@page
+@model Dennis.Modules.FamilyAI.Areas.FamilyAI.Pages.IndexModel
+@{
+    ViewData["Title"] = "Family AI";
+    ViewData["FullWidth"] = true;
+}
+
+<div class="fa-app" id="fa-app"
+     data-csrf="@Model.RequestToken"
+     data-chat-available="@Model.ChatAvailable.ToString().ToLowerInvariant()"
+     data-tts-available="@Model.TtsAvailable.ToString().ToLowerInvariant()"
+     data-live-available="@Model.LiveAvailable.ToString().ToLowerInvariant()">
+
+    <aside class="fa-aside" id="fa-aside">
+        <div class="fa-aside-header">
+            <h1 class="fa-title">Family AI</h1>
+            @if (Model.IsOwner)
+            {
+                <a class="btn btn-ghost btn-sm" href="/apps/family-ai/personalities" title="Hantera personligheter">
+                    <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#settings"/></svg>
+                    <span class="visually-hidden">Hantera personligheter</span>
+                </a>
+            }
+        </div>
+
+        @if (Model.ChatIsMock)
+        {
+            <div class="alert alert-info fa-mock-banner" role="status">
+                Utvecklingsläge – svaren är simulerade.
+            </div>
+        }
+
+        <div class="fa-section">
+            <h2 class="fa-section-title">Nytt samtal</h2>
+            <div class="fa-modes" role="group" aria-label="Konversationsläge">
+                <button type="button" class="fa-mode is-active" data-mode="Individual">Enskild chatt</button>
+                <button type="button" class="fa-mode" data-mode="FamilyChat">Familjechatt</button>
+                <button type="button" class="fa-mode" data-mode="Discussion">Diskussion</button>
+                <button type="button" class="fa-mode" data-mode="Random">Slumpa</button>
+                <button type="button" class="fa-mode" data-mode="Live" @(Model.LiveAvailable ? "" : "disabled")
+                        title="@(Model.LiveAvailable ? "Live-röstsamtal" : "Live-samtal kräver konfigurerad ElevenLabs-agent")">
+                    Live-samtal
+                </button>
+            </div>
+
+            <div class="fa-personalities" id="fa-personalities" role="listbox" aria-label="Välj personlighet">
+                @foreach (var p in Model.Personalities)
+                {
+                    <button type="button" class="fa-personality" role="option" aria-selected="false"
+                            data-id="@p.Id" data-name="@p.Name" data-has-agent="@((p.ElevenLabsAgentId != null).ToString().ToLowerInvariant())">
+                        <span class="avatar" style="--avatar-color:@p.AvatarColor">@(string.IsNullOrEmpty(p.Initials) ? p.Name[..1] : p.Initials)</span>
+                        <span class="fa-personality-info">
+                            <span class="fa-personality-name">@p.Name <span class="badge badge-ai">AI</span></span>
+                            <span class="fa-personality-desc">@p.Description</span>
+                        </span>
+                    </button>
+                }
+            </div>
+
+            @if (Model.Personalities.Count == 0)
+            {
+                <div class="empty-state">
+                    <svg class="icon icon-lg" aria-hidden="true"><use href="/icons/sprite.svg#sparkles"/></svg>
+                    <p>Inga personligheter ännu.</p>
+                    @if (Model.IsOwner)
+                    {
+                        <a class="btn btn-primary" href="/apps/family-ai/personalities/edit">Skapa den första</a>
+                    }
+                    else
+                    {
+                        <p class="muted">Be portalägaren skapa personligheter.</p>
+                    }
+                </div>
+            }
+            else
+            {
+                <button type="button" class="btn btn-primary fa-start" id="fa-start" disabled>Starta samtal</button>
+            }
+        </div>
+
+        <div class="fa-section">
+            <h2 class="fa-section-title">Tidigare samtal</h2>
+            <ul class="fa-conversations" id="fa-conversations"></ul>
+            <p class="muted fa-conversations-empty" id="fa-conversations-empty">Inga tidigare samtal.</p>
+        </div>
+    </aside>
+
+    <main class="fa-main">
+        <div class="fa-chat-empty" id="fa-chat-empty">
+            <svg class="icon icon-xl" aria-hidden="true"><use href="/icons/sprite.svg#chat"/></svg>
+            <h2>Välkommen till Family AI</h2>
+            <p class="muted">Välj en personlighet och starta ett samtal, eller fortsätt ett tidigare.</p>
+            @if (!Model.ChatAvailable)
+            {
+                <div class="alert alert-warning" role="status">
+                    Ingen AI-tjänst är konfigurerad ännu. Samtal är inte tillgängliga,
+                    men du kan utforska gränssnittet.
+                </div>
+            }
+        </div>
+
+        <div class="fa-chat" id="fa-chat" hidden>
+            <header class="fa-chat-header">
+                <button type="button" class="btn btn-ghost btn-sm fa-back" id="fa-back" aria-label="Tillbaka till samtalslistan">
+                    <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#arrow-left"/></svg>
+                </button>
+                <h2 class="fa-chat-title" id="fa-chat-title"></h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="fa-delete" aria-label="Radera samtalet">
+                    <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#trash"/></svg>
+                </button>
+            </header>
+
+            <div class="fa-messages" id="fa-messages" aria-live="polite"></div>
+
+            <div class="fa-live-panel" id="fa-live-panel" hidden>
+                <div class="fa-live-status" id="fa-live-status">Redo att ansluta</div>
+                <div class="fa-live-visual" id="fa-live-visual"><span></span><span></span><span></span><span></span><span></span></div>
+                <div class="fa-live-controls">
+                    <button type="button" class="btn btn-primary" id="fa-live-connect">Anslut</button>
+                    <button type="button" class="btn btn-ghost" id="fa-live-mute" hidden>Tysta mikrofon</button>
+                    <button type="button" class="btn btn-danger" id="fa-live-end" hidden>Avsluta</button>
+                </div>
+            </div>
+
+            <form class="fa-input" id="fa-input-form">
+                <label class="visually-hidden" for="fa-input-text">Skriv ett meddelande</label>
+                <textarea id="fa-input-text" class="input fa-input-text" rows="1"
+                          placeholder="Skriv ett meddelande…" maxlength="2000"
+                          @(Model.ChatAvailable ? "" : "disabled")></textarea>
+                <button type="submit" class="btn btn-primary fa-send" id="fa-send" aria-label="Skicka"
+                        @(Model.ChatAvailable ? "" : "disabled")>
+                    <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#send"/></svg>
+                </button>
+                <button type="button" class="btn btn-ghost fa-stop" id="fa-stop" hidden aria-label="Avbryt">
+                    <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#stop"/></svg>
+                </button>
+            </form>
+        </div>
+    </main>
+</div>
+
+@section Scripts {
+    <script type="module" src="/_content/Dennis.Modules.FamilyAI/js/chat.js" asp-append-version="true"></script>
+}

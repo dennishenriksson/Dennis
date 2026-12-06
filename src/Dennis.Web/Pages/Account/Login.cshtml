@@ -1,0 +1,41 @@
+@page "/account/login"
+@model Dennis.Web.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Logga in";
+}
+
+<div class="auth-card">
+    <a class="wordmark" href="/">dennis<span class="dot">.</span></a>
+    <h1>Välkommen tillbaka</h1>
+    <p class="muted">Logga in för att komma till dina appar.</p>
+
+    @if (Model.StatusMessage is not null)
+    {
+        <div class="alert alert-success" role="status">@Model.StatusMessage</div>
+    }
+
+    <form method="post" asp-route-returnUrl="@Model.ReturnUrl">
+        <div asp-validation-summary="ModelOnly" class="alert alert-error" role="alert"></div>
+        <div class="field">
+            <label asp-for="Input.Email">E-postadress</label>
+            <input asp-for="Input.Email" class="input" type="email" autocomplete="username" inputmode="email" autofocus />
+            <span asp-validation-for="Input.Email" class="field-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Input.Password">Lösenord</label>
+            <input asp-for="Input.Password" class="input" type="password" autocomplete="current-password" />
+            <span asp-validation-for="Input.Password" class="field-error"></span>
+        </div>
+        <div class="field field-checkbox">
+            <label>
+                <input asp-for="Input.RememberMe" type="checkbox" />
+                Kom ihåg mig
+            </label>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Logga in</button>
+    </form>
+
+    <div class="auth-footer">
+        <a href="/account/forgot-password">Glömt lösenordet?</a>
+    </div>
+</div>

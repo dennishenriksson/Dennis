@@ -1,10 +1,51 @@
-﻿@page
-@model IndexModel
+@page
+@model Dennis.Web.Pages.IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Hem";
+    var now = DateTime.UtcNow;
+    var stockholm = TimeZoneInfo.FindSystemTimeZoneById("Europe/Stockholm");
+    var today = TimeZoneInfo.ConvertTimeFromUtc(now, stockholm);
+    var culture = System.Globalization.CultureInfo.CurrentUICulture;
+    var greeting = today.Hour switch
+    {
+        >= 5 and < 10 => "God morgon",
+        >= 10 and < 18 => "Hej",
+        >= 18 and < 23 => "God kväll",
+        _ => "God natt",
+    };
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="dashboard-greeting">
+    <h1>@greeting, @Model.DisplayName!</h1>
+    <p class="dashboard-date">@today.ToString("dddd d MMMM yyyy", culture)</p>
 </div>
+
+@if (Model.Applications.Count == 0)
+{
+    <div class="card empty-state">
+        <svg class="icon icon-xl" aria-hidden="true"><use href="/icons/sprite.svg#apps"/></svg>
+        <h2>Inga appar ännu</h2>
+        <p class="muted">
+            Du har inte fått tillgång till några applikationer ännu.<br />
+            Kontakta portalägaren för att få tillgång.
+        </p>
+    </div>
+}
+else
+{
+    <div class="app-grid">
+        @foreach (var app in Model.Applications)
+        {
+            <a class="app-card" href="@app.Route">
+                <span class="app-card-icon">
+                    <svg class="icon icon-lg" aria-hidden="true"><use href="/icons/sprite.svg#@app.Icon"/></svg>
+                </span>
+                <h2>@app.Name</h2>
+                <p>@app.Description</p>
+                <span class="app-card-arrow" aria-hidden="true">
+                    <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#arrow-right"/></svg>
+                </span>
+            </a>
+        }
+    </div>
+}

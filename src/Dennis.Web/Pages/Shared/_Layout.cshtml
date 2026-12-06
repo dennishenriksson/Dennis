@@ -1,52 +1,95 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+@using Dennis.Core.Security
+@{
+    var displayName = User.FindFirst("dennis:displayname")?.Value ?? User.Identity?.Name ?? "";
+    var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? "";
+    var isOwner = User.HasClaim(AuthorizationConstants.OwnerClaimType, "true");
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var fullWidth = ViewData["FullWidth"] as bool? == true;
+}
+<!DOCTYPE html>
+<html lang="sv">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Dennis.Web</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/Dennis.Web.styles.css" asp-append-version="true" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>@(ViewData["Title"] is null ? "dennis." : $"{ViewData["Title"]} – dennis.")</title>
+    <meta name="theme-color" content="#1c1917" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="/icons/favicon.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/css/tokens.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/base.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/family-ai.css" asp-append-version="true" />
+    <script src="/js/theme-init.js" asp-append-version="true"></script>
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container">
-                <a class="navbar-brand" asp-area="" asp-page="/Index">Dennis.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Privacy">Privacy</a>
-                        </li>
-                    </ul>
+    <div id="aria-live" class="visually-hidden" aria-live="polite"></div>
+
+    @if (isAuthenticated)
+    {
+        <div class="app-shell">
+            <header class="topbar">
+                <a class="wordmark" href="/">dennis<span class="dot">.</span></a>
+                <nav class="topbar-nav" aria-label="Huvudnavigation">
+                    <a class="topbar-link" href="/">Appar</a>
+                    @if (isOwner)
+                    {
+                        <a class="topbar-link" href="/admin/users">Administration</a>
+                    }
+                </nav>
+                <div class="topbar-spacer"></div>
+                <div class="topbar-actions">
+                    <button type="button" id="theme-cycle" class="btn btn-ghost btn-sm" title="Byt tema" aria-label="Byt tema">
+                        <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#sun"/></svg>
+                    </button>
+                    <details class="user-menu">
+                        <summary aria-label="Användarmeny">
+                            <span class="avatar avatar-sm">@(string.IsNullOrEmpty(displayName) ? "?" : displayName[..1].ToUpperInvariant())</span>
+                        </summary>
+                        <div class="user-menu-panel">
+                            <div class="user-menu-header">
+                                <div class="user-menu-name">@displayName</div>
+                                <div class="user-menu-email">@email</div>
+                            </div>
+                            <a class="user-menu-item" href="/account/profile">
+                                <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#user"/></svg>
+                                Profil och säkerhet
+                            </a>
+                            <a class="user-menu-item" href="/settings">
+                                <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#settings"/></svg>
+                                Inställningar
+                            </a>
+                            @if (isOwner)
+                            {
+                                <a class="user-menu-item" href="/admin/users">
+                                    <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#users"/></svg>
+                                    Administration
+                                </a>
+                            }
+                            <form method="post" action="/account/logout">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="user-menu-item">
+                                    <svg class="icon" aria-hidden="true"><use href="/icons/sprite.svg#logout"/></svg>
+                                    Logga ut
+                                </button>
+                            </form>
+                        </div>
+                    </details>
                 </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
+            </header>
+            <main class="app-main @(fullWidth ? "full-width" : "")">
+                @RenderBody()
+            </main>
+        </div>
+    }
+    else
+    {
+        <main class="auth-shell">
             @RenderBody()
         </main>
-    </div>
+    }
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Dennis.Web - <a asp-area="" asp-page="/Privacy">Privacy</a>
-        </div>
-    </footer>
-
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-
+    <script type="module" src="/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -1,0 +1,79 @@
+@page
+@model Dennis.Modules.FamilyAI.Areas.FamilyAI.Pages.Personalities.IndexModel
+@{
+    ViewData["Title"] = "Personligheter";
+}
+
+<div class="page-header">
+    <div>
+        <nav class="breadcrumb" aria-label="Brödsmulor">
+            <a href="/apps/family-ai">Family AI</a>
+            <span aria-hidden="true">/</span>
+            <span>Personligheter</span>
+        </nav>
+        <h1>AI-personligheter</h1>
+        <p class="muted">Skapa och konfigurera familjens AI-personligheter. Personligheter är alltid fiktiva AI-karaktärer.</p>
+    </div>
+    <a class="btn btn-primary" href="/apps/family-ai/personalities/edit">Ny personlighet</a>
+</div>
+
+@if (Model.Personalities.Count == 0)
+{
+    <div class="card empty-state">
+        <svg class="icon icon-xl" aria-hidden="true"><use href="/icons/sprite.svg#sparkles"/></svg>
+        <h2>Inga personligheter ännu</h2>
+        <p class="muted">Skapa den första AI-personligheten för att komma igång med Family AI.</p>
+        <a class="btn btn-primary" href="/apps/family-ai/personalities/edit">Skapa personlighet</a>
+    </div>
+}
+else
+{
+    <div class="card">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Personlighet</th>
+                    <th scope="col">Språk</th>
+                    <th scope="col">Röst</th>
+                    <th scope="col">Live-agent</th>
+                    <th scope="col">Status</th>
+                    <th scope="col"><span class="visually-hidden">Åtgärder</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.Personalities)
+                {
+                    <tr>
+                        <td>
+                            <div class="cell-person">
+                                <span class="avatar" style="--avatar-color:@p.AvatarColor">@(string.IsNullOrEmpty(p.Initials) ? p.Name[..1] : p.Initials)</span>
+                                <div>
+                                    <strong>@p.Name</strong>
+                                    <div class="muted">@p.Description</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>@p.PreferredLanguage</td>
+                        <td>@(p.ElevenLabsVoiceId is null ? "–" : "Konfigurerad")</td>
+                        <td>@(p.ElevenLabsAgentId is null ? "–" : "Konfigurerad")</td>
+                        <td>
+                            <span class="badge @(p.IsEnabled ? "badge-success" : "badge-muted")">
+                                @(p.IsEnabled ? "Aktiv" : "Inaktiv")
+                            </span>
+                        </td>
+                        <td class="cell-actions">
+                            <a class="btn btn-ghost btn-sm" href="/apps/family-ai/personalities/edit/@p.Id">Redigera</a>
+                            <form method="post" asp-page-handler="Toggle" asp-route-id="@p.Id" class="inline">
+                                <button type="submit" class="btn btn-ghost btn-sm">@(p.IsEnabled ? "Inaktivera" : "Aktivera")</button>
+                            </form>
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@p.Id" class="inline"
+                                  onsubmit="return confirm('Radera @p.Name? Detta kan inte ångras.');">
+                                <button type="submit" class="btn btn-ghost btn-sm btn-danger-text">Radera</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

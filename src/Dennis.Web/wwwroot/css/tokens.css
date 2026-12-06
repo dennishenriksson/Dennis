@@ -1,0 +1,143 @@
+/* ============================================================
+   dennis. — design tokens
+   Scandinavian, minimalist, premium. Light + dark themes.
+   ============================================================ */
+
+:root {
+  /* Brand */
+  --brand-accent: #c96f4a;          /* warm terracotta */
+  --brand-accent-strong: #b25a37;
+  --brand-accent-soft: #f3e0d7;
+
+  /* Typography */
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.1875rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 2rem;
+  --font-size-3xl: 2.5rem;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-full: 999px;
+
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgba(23, 20, 18, 0.05);
+  --shadow-md: 0 2px 8px rgba(23, 20, 18, 0.07);
+  --shadow-lg: 0 12px 32px rgba(23, 20, 18, 0.12);
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+
+  /* Layout */
+  --topbar-height: 60px;
+  --sidebar-width: 264px;
+  --content-max: 1120px;
+
+  /* Light theme (default) */
+  --bg: #f6f4f1;
+  --bg-elevated: #ffffff;
+  --bg-sunken: #eceae6;
+  --bg-hover: rgba(23, 20, 18, 0.045);
+  --text: #1c1917;
+  --text-secondary: #57534e;
+  --text-muted: #a8a29e;
+  --border: #e4e1dc;
+  --border-strong: #d2cec8;
+  --focus-ring: 0 0 0 3px rgba(201, 111, 74, 0.35);
+
+  --success: #3d7a4f;
+  --success-soft: #e0efe4;
+  --warning: #9a6b1f;
+  --warning-soft: #f7ecd8;
+  --error: #b3422f;
+  --error-soft: #f7e1dc;
+  --info: #31608f;
+  --info-soft: #e0ebf5;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #171412;
+  --bg-elevated: #211d1a;
+  --bg-sunken: #121009;
+  --bg-sunken: #100e0c;
+  --bg-hover: rgba(255, 252, 248, 0.06);
+  --text: #ece8e3;
+  --text-secondary: #b6afa8;
+  --text-muted: #7a736c;
+  --border: #35302b;
+  --border-strong: #4a443e;
+  --focus-ring: 0 0 0 3px rgba(222, 138, 103, 0.4);
+
+  --brand-accent: #de8a67;
+  --brand-accent-strong: #c96f4a;
+  --brand-accent-soft: #3a2a21;
+
+  --success: #7fb98f;
+  --success-soft: #22312a;
+  --warning: #d2a65a;
+  --warning-soft: #352b1c;
+  --error: #e08a76;
+  --error-soft: #3a241f;
+  --info: #84aed4;
+  --info-soft: #1f2c3a;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]) {
+    --bg: #171412;
+    --bg-elevated: #211d1a;
+    --bg-sunken: #100e0c;
+    --bg-hover: rgba(255, 252, 248, 0.06);
+    --text: #ece8e3;
+    --text-secondary: #b6afa8;
+    --text-muted: #7a736c;
+    --border: #35302b;
+    --border-strong: #4a443e;
+    --focus-ring: 0 0 0 3px rgba(222, 138, 103, 0.4);
+
+    --brand-accent: #de8a67;
+    --brand-accent-strong: #c96f4a;
+    --brand-accent-soft: #3a2a21;
+
+    --success: #7fb98f;
+    --success-soft: #22312a;
+    --warning: #d2a65a;
+    --warning-soft: #352b1c;
+    --error: #e08a76;
+    --error-soft: #3a241f;
+    --info: #84aed4;
+    --info-soft: #1f2c3a;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+
+    color-scheme: dark;
+  }
+}

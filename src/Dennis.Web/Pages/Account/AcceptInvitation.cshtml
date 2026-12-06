@@ -1,0 +1,39 @@
+@page "/account/invitation"
+@model Dennis.Web.Pages.Account.AcceptInvitationModel
+@{
+    ViewData["Title"] = "Aktivera konto";
+}
+
+<div class="auth-card">
+    <a class="wordmark" href="/">dennis<span class="dot">.</span></a>
+
+    @if (Model.TokenInvalid)
+    {
+        <h1>Länken fungerar inte</h1>
+        <div class="alert alert-warning" role="status">
+            Inbjudan är ogiltig, har gått ut eller har redan använts.
+            Be portalägaren skicka en ny inbjudan.
+        </div>
+    }
+    else
+    {
+        <h1>Hej @Model.Invitation?.DisplayName!</h1>
+        <p class="muted">Välj ett lösenord för ditt konto <strong>@Model.Invitation?.Email</strong> så är du igång.</p>
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-error" role="alert"></div>
+            <input asp-for="Input.Token" type="hidden" />
+            <div class="field">
+                <label asp-for="Input.Password">Lösenord</label>
+                <input asp-for="Input.Password" class="input" type="password" autocomplete="new-password" autofocus />
+                <span asp-validation-for="Input.Password" class="field-error"></span>
+                <span class="field-hint">Minst 10 tecken med stora och små bokstäver samt siffror.</span>
+            </div>
+            <div class="field">
+                <label asp-for="Input.ConfirmPassword">Bekräfta lösenordet</label>
+                <input asp-for="Input.ConfirmPassword" class="input" type="password" autocomplete="new-password" />
+                <span asp-validation-for="Input.ConfirmPassword" class="field-error"></span>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Aktivera kontot</button>
+        </form>
+    }
+</div>
