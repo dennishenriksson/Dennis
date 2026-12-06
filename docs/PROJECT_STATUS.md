@@ -4,11 +4,19 @@
 
 Last updated: 2026-12-06
 
-## Current state: locally complete (Milestones 1–6)
+## Current state: implemented locally; first MonsterASP deploy uploaded, not yet running
 
 The solution builds, all automated tests pass (10 unit, 23 integration, 5 Playwright E2E),
-and `dotnet publish` produces a deployable artifact. Production deployment to MonsterASP is
-prepared but **not executed** — it requires the owner's hosting account (see below).
+and `dotnet publish` produces a deployable artifact. Known gaps (not yet production-ready):
+owner binding relies on `Portal:OwnerEmail` + `IsOwner` rather than a persisted immutable owner
+ID; the mock chat provider can be enabled by configuration outside Development; live voice
+duration/concurrency limits are not enforced; no real text-generation provider; English
+localization is incomplete.
+
+**Deployment (2026-12-06):** the Release build was uploaded via WebDeploy to
+`dennis.runasp.net` (site114882). Startup fails with HTTP 500.30, as intended, because the
+required production configuration is not set yet (confirmed via stdout log). The site has no
+SQL database yet, and HTTPS on `dennis.runasp.net` did not respond at the time.
 
 ### Implemented
 
@@ -55,8 +63,9 @@ prepared but **not executed** — it requires the owner's hosting account (see b
 
 1. **Repository visibility**: `dennishenriksson/Dennis` is currently **PUBLIC**; the spec
    prefers private. Change under Settings → General → Danger Zone (not done without authorization). ⚠️
-2. **MonsterASP**: create site + SQL database, set environment variables, run migration
-   scripts, configure WebDeploy secrets, run the Deploy workflow (docs/DEPLOYMENT.md).
+2. **MonsterASP** (site created, files uploaded): create the MSSQL database, set environment
+   variables (Scripting → Environment variables), run the migration scripts, enable HTTPS,
+   configure WebDeploy secrets + `PORTAL_PUBLIC_BASE_URL` variable (docs/DEPLOYMENT.md).
 3. **SMTP**: configure `Email__*` to enable invitations/password reset emails in production.
 4. **ElevenLabs**: set `ElevenLabs__ApiKey` + `ElevenLabs__Enabled=true`; optionally create
    private agents and enable `ElevenLabs__LiveConversationsEnabled` for live voice.

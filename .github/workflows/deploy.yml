@@ -53,8 +53,9 @@ jobs:
       - name: Verify health endpoint
         shell: pwsh
         run: |
-          $domain = "${{ secrets.MONSTERASP_WEBDEPLOY_SITENAME }}.monsterasp.net"
+          $baseUrl = "${{ vars.PORTAL_PUBLIC_BASE_URL }}".TrimEnd('/')
+          if (-not $baseUrl) { throw "Repository variable PORTAL_PUBLIC_BASE_URL is not set" }
           Start-Sleep -Seconds 15
-          $response = Invoke-WebRequest -Uri "https://$domain/health" -UseBasicParsing -SkipCertificateCheck
+          $response = Invoke-WebRequest -Uri "$baseUrl/health" -UseBasicParsing -SkipCertificateCheck
           if ($response.StatusCode -ne 200) { throw "Health check failed: $($response.StatusCode)" }
           Write-Host "Health check OK"

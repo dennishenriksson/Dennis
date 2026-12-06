@@ -23,7 +23,10 @@ no SSH, no admin rights). Official help: <https://help.monsterasp.net/>.
 
 ## 3. Configure environment variables
 
-In the panel (Website → Environment variables), set:
+In the panel (Website → **Scripting → Environment variables**), set the variables below and click
+**Restart application**. MonsterASP stores these outside the deployed files, so WebDeploy syncs do
+not overwrite them
+([help](https://help.monsterasp.net/websites/configuration/environment-variables)):
 
 | Variable | Value |
 | --- | --- |
@@ -75,6 +78,9 @@ Configure these **GitHub Secrets** first (MonsterASP → Website → Deployment 
 | `MONSTERASP_WEBDEPLOY_USERNAME` | WebDeploy username |
 | `MONSTERASP_WEBDEPLOY_PASSWORD` | WebDeploy password |
 
+Also add the repository **variable** (not secret) `PORTAL_PUBLIC_BASE_URL`, e.g.
+`https://dennis.runasp.net`, which the workflow uses for the post-deploy health check.
+
 Then run the **Deploy** workflow from the Actions tab. It builds, tests, publishes and deploys
 via WebDeploy. Deployment stays manual until you choose to automate it.
 
@@ -84,8 +90,20 @@ via WebDeploy. Deployment stays manual until you choose to automate it.
 dotnet publish src/Dennis.Web -c Release -o publish
 ```
 
-Upload the contents of `publish/` to the site's `wwwroot` via the panel's file manager / FTP /
-WebDeploy. Never upload `appsettings.Development.json` secrets (there are none committed).
+Upload the contents of `publish/` to the site root (not `wwwroot`) via FTP or WebDeploy. With
+the `.publishSettings` file downloaded from the panel (never commit it), WebDeploy works as:
+
+```powershell
+[xml]$x = Get-Content "<path>\dennis.runasp.net-WebDeploy.publishSettings"
+$p = $x.publishData.publishProfile | Where-Object publishMethod -eq 'MSDeploy' | Select-Object -First 1
+& "C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe" -verb:sync "-source:contentPath=$PWD\publish" `
+  "-dest:contentPath=$($p.msdeploySite),ComputerName=https://$($p.publishUrl):8172/msdeploy.axd?site=$($p.msdeploySite),UserName=$($p.userName),Password=$($p.userPWD),AuthType=Basic" `
+  -allowUntrusted -enableRule:AppOffline -retryAttempts:3
+```
+
+If the site answers `HTTP 500.30`, temporarily set `stdoutLogEnabled="true"` in the deployed
+`web.config`, reload, and read `logs\stdout_*.log` (a missing-configuration message points to
+step 3). Turn it off again afterwards.
 
 ## 6. First-run verification checklist
 
