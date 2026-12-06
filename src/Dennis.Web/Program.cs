@@ -143,6 +143,15 @@ builder.Services.AddRateLimiter(options =>
 // Localization (Swedish default, English prepared)
 // ---------------------------------------------------------------------------
 builder.Services.AddLocalization(options => options.ResourcesPath = "Localization");
+// Render Swedish characters (å/ä/ö) literally instead of as HTML entities.
+builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(options =>
+{
+    options.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(
+        System.Text.Unicode.UnicodeRanges.BasicLatin,
+        System.Text.Unicode.UnicodeRanges.Latin1Supplement,
+        System.Text.Unicode.UnicodeRanges.LatinExtendedA,
+        System.Text.Unicode.UnicodeRanges.GeneralPunctuation);
+});
 var supportedCultures = new[] { new CultureInfo("sv-SE"), new CultureInfo("en-US") };
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {

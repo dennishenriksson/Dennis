@@ -25,7 +25,8 @@ public class ElevenLabsClient(
     public async Task<IReadOnlyList<ElevenLabsVoice>> GetVoicesAsync(CancellationToken cancellationToken = default)
     {
         EnsureConfigured();
-        using var response = await httpClient.GetAsync("/v1/voices", cancellationToken);
+        // Current voices API (v2) with explicit page size; see https://elevenlabs.io/docs/api-reference/voices/search
+        using var response = await httpClient.GetAsync("/v2/voices?page_size=100", cancellationToken);
         await EnsureSuccessAsync(response, "voice catalog", cancellationToken);
         var payload = await response.Content.ReadFromJsonAsync<VoicesResponse>(JsonOptions, cancellationToken);
         return payload?.Voices?
@@ -47,7 +48,11 @@ public class ElevenLabsClient(
             ["text"] = text,
             ["model_id"] = options.Value.DefaultModelId,
         };
-        if (!string.IsNullOrWhiteSpace(languageCode))
+        // language_code is only supported by certain models (e.g. Turbo/Flash v2.5).
+        var model = options.Value.DefaultModelId;
+        if (!string.IsNullOrWhiteSpace(languageCode)
+            && (model.Contains("turbo", StringComparison.OrdinalIgnoreCase)
+                || model.Contains("flash", StringComparison.OrdinalIgnoreCase)))
         {
             body["language_code"] = languageCode;
         }

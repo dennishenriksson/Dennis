@@ -1,0 +1,60 @@
+name: Deploy to MonsterASP
+
+# Manual production deployment. Automatic deployment stays disabled until the owner
+# explicitly decides to enable it (see docs/DEPLOYMENT.md).
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: windows-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Dennis.slnx
+
+      - name: Build
+        run: dotnet build Dennis.slnx --no-restore --configuration Release
+
+      - name: Start SQL LocalDB
+        run: sqllocaldb start MSSQLLocalDB
+
+      - name: Test
+        run: |
+          dotnet test tests/Dennis.UnitTests --no-build --configuration Release
+          dotnet test tests/Dennis.IntegrationTests --no-build --configuration Release
+
+      - name: Publish
+        run: dotnet publish src/Dennis.Web --configuration Release --output publish
+
+      - name: Deploy via WebDeploy
+        shell: cmd
+        run: |
+          "C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe" ^
+            -verb:sync ^
+            -source:contentPath="%CD%\publish" ^
+            -dest:contentPath="${{ secrets.MONSTERASP_WEBDEPLOY_SITENAME }}",ComputerName="https://${{ secrets.MONSTERASP_WEBDEPLOY_SERVER }}:8172/msdeploy.axd?site=${{ secrets.MONSTERASP_WEBDEPLOY_SITENAME }}",UserName="${{ secrets.MONSTERASP_WEBDEPLOY_USERNAME }}",Password="${{ secrets.MONSTERASP_WEBDEPLOY_PASSWORD }}",AuthType="Basic" ^
+            -allowUntrusted ^
+            -enableRule:AppOffline ^
+            -retryAttempts:3
+
+      - name: Verify health endpoint
+        shell: pwsh
+        run: |
+          $domain = "${{ secrets.MONSTERASP_WEBDEPLOY_SITENAME }}.monsterasp.net"
+          Start-Sleep -Seconds 15
+          $response = Invoke-WebRequest -Uri "https://$domain/health" -UseBasicParsing -SkipCertificateCheck
+          if ($response.StatusCode -ne 200) { throw "Health check failed: $($response.StatusCode)" }
+          Write-Host "Health check OK"
