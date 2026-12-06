@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Dennis.Core/Dennis.Core.csproj" />
+    <Project Path="src/Dennis.Infrastructure/Dennis.Infrastructure.csproj" />
+    <Project Path="src/Dennis.Modules.FamilyAI/Dennis.Modules.FamilyAI.csproj" />
+    <Project Path="src/Dennis.Web/Dennis.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Dennis.EndToEndTests/Dennis.EndToEndTests.csproj" />
+    <Project Path="tests/Dennis.IntegrationTests/Dennis.IntegrationTests.csproj" />
+    <Project Path="tests/Dennis.UnitTests/Dennis.UnitTests.csproj" />
+  </Folder>
+</Solution>

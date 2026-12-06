@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Dennis.slnx
+
+      - name: Build
+        run: dotnet build Dennis.slnx --no-restore --configuration Release
+
+      - name: Start SQL LocalDB
+        run: sqllocaldb start MSSQLLocalDB
+
+      - name: Unit tests
+        run: dotnet test tests/Dennis.UnitTests --no-build --configuration Release --logger "trx;LogFileName=unit.trx"
+
+      - name: Integration tests
+        run: dotnet test tests/Dennis.IntegrationTests --no-build --configuration Release --logger "trx;LogFileName=integration.trx"
+
+      - name: Publish artifact (verification)
+        run: dotnet publish src/Dennis.Web --configuration Release --output publish
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: '**/TestResults/*.trx'
+          if-no-files-found: ignore
