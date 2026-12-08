@@ -14,7 +14,8 @@ namespace Dennis.Web.Security;
 public class DennisClaimsPrincipalFactory(
     UserManager<ApplicationUser> userManager,
     IOptions<IdentityOptions> optionsAccessor,
-    UserAvatarService avatarService)
+    UserAvatarService avatarService,
+    ILogger<DennisClaimsPrincipalFactory> logger)
     : UserClaimsPrincipalFactory<ApplicationUser>(userManager, optionsAccessor)
 {
     public const string AvatarVersionClaimType = "dennis:avatar";
@@ -24,10 +25,18 @@ public class DennisClaimsPrincipalFactory(
         var identity = await base.GenerateClaimsAsync(user);
         identity.AddClaim(new Claim("dennis:displayname", user.DisplayName));
         identity.AddClaim(new Claim(AuthorizationConstants.OwnerClaimType, user.IsOwner ? "true" : "false"));
-        if (await avatarService.GetVersionAsync(user.Id) is long avatarVersion)
+        // A profile picture is cosmetic: a database problem (e.g. a pending migration) must never block sign-in.
+        try
         {
-            identity.AddClaim(new Claim(AvatarVersionClaimType,
-                avatarVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            if (await avatarService.GetVersionAsync(user.Id) is long avatarVersion)
+            {
+                identity.AddClaim(new Claim(AvatarVersionClaimType,
+                    avatarVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            }
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex)
+        {
+            logger.LogWarning(ex, "Could not load avatar version; is the AddUserAvatars migration applied?");
         }
         if (!identity.HasClaim(c => c.Type == ClaimTypes.Email) && user.Email is not null)
         {
