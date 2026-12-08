@@ -30,6 +30,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<InvitationService>();
         services.AddScoped<ApplicationAccessService>();
         services.AddScoped<OwnerBootstrapper>();
+        services.AddScoped<UserAvatarService>();
 
         if (environment.IsDevelopment() && !configuration.GetValue<bool>("Email:Enabled"))
         {

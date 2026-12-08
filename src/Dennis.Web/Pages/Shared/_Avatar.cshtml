@@ -1,0 +1,9 @@
+@model Dennis.Web.Pages.Shared.AvatarViewModel
+<span class="avatar @Model.CssClass">@if (Model.Version is long version)
+{
+<img src="/account/avatar/@Uri.EscapeDataString(Model.UserId)?v=@version" alt="" width="@Model.PixelSize" height="@Model.PixelSize" decoding="async" />
+}
+else
+{
+@Model.Initial
+}</span>

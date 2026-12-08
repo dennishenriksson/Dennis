@@ -5,6 +5,7 @@ using Dennis.Core.Entities;
 using Dennis.Infrastructure.Data;
 using Dennis.Infrastructure.Identity;
 using Dennis.Infrastructure.Services;
+using Dennis.Web.Pages.Shared;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -15,7 +16,9 @@ namespace Dennis.Web.Pages.Admin.Users;
 public class EditModel(
     DennisDbContext dbContext,
     UserManager<ApplicationUser> userManager,
+    SignInManager<ApplicationUser> signInManager,
     ApplicationAccessService accessService,
+    UserAvatarService avatarService,
     IAuditLogger auditLogger) : PageModel
 {
     [BindProperty]
@@ -23,12 +26,17 @@ public class EditModel(
 
     public ApplicationUser? TargetUser { get; private set; }
 
+    public long? AvatarVersion { get; private set; }
+
     public IReadOnlyList<PortalApplication> Applications { get; private set; } = [];
 
     public HashSet<string> GrantedKeys { get; private set; } = [];
 
     [TempData]
     public string? StatusMessage { get; set; }
+
+    [TempData]
+    public string? AvatarError { get; set; }
 
     public class InputModel
     {
@@ -157,6 +165,61 @@ public class EditModel(
         return RedirectToPage("Index");
     }
 
+    public async Task<IActionResult> OnPostUploadAvatarAsync(string id, IFormFile? avatar, CancellationToken ct)
+    {
+        if (!await LoadAsync(id, ct))
+        {
+            return NotFound();
+        }
+
+        if (avatar is null || avatar.Length == 0)
+        {
+            AvatarError = "Välj en bild att ladda upp.";
+            return RedirectToPage(new { id });
+        }
+
+        await using var stream = avatar.OpenReadStream();
+        var result = await avatarService.SetAsync(TargetUser!.Id, stream, ct);
+        if (result != AvatarUpdateResult.Updated)
+        {
+            AvatarError = AvatarViewModel.UploadErrorMessage(result);
+            return RedirectToPage(new { id });
+        }
+
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        await auditLogger.LogAsync("admin", "avatar-updated", currentUserId, TargetUser.Id, cancellationToken: ct);
+        await RefreshOwnSignInAsync(currentUserId);
+        StatusMessage = "Profilbilden har uppdaterats.";
+        return RedirectToPage(new { id });
+    }
+
+    public async Task<IActionResult> OnPostRemoveAvatarAsync(string id, CancellationToken ct)
+    {
+        if (!await LoadAsync(id, ct))
+        {
+            return NotFound();
+        }
+
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        if (await avatarService.RemoveAsync(TargetUser!.Id, ct))
+        {
+            await auditLogger.LogAsync("admin", "avatar-removed", currentUserId, TargetUser.Id, cancellationToken: ct);
+            await RefreshOwnSignInAsync(currentUserId);
+        }
+
+        StatusMessage = "Profilbilden har tagits bort.";
+        return RedirectToPage(new { id });
+    }
+
+    // When the owner edits their own picture, reissue the cookie so the top bar updates immediately.
+    private async Task RefreshOwnSignInAsync(string currentUserId)
+    {
+        if (TargetUser!.Id == currentUserId)
+        {
+            await signInManager.RefreshSignInAsync(TargetUser);
+        }
+    }
+
     private async Task<bool> LoadAsync(string id, CancellationToken ct)
     {
         TargetUser = await userManager.FindByIdAsync(id);
@@ -165,6 +228,7 @@ public class EditModel(
             return false;
         }
 
+        AvatarVersion = await avatarService.GetVersionAsync(TargetUser.Id, ct);
         Applications = await dbContext.Applications.AsNoTracking()
             .OrderBy(a => a.DisplayOrder)
             .ToListAsync(ct);

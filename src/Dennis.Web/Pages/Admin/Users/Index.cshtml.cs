@@ -1,14 +1,15 @@
 using Dennis.Core.Entities;
 using Dennis.Infrastructure.Data;
 using Dennis.Infrastructure.Identity;
+using Dennis.Infrastructure.Services;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace Dennis.Web.Pages.Admin.Users;
 
-public class IndexModel(DennisDbContext dbContext) : PageModel
+public class IndexModel(DennisDbContext dbContext, UserAvatarService avatarService) : PageModel
 {
-    public record UserRow(ApplicationUser User, List<string> ApplicationNames, bool HasPendingInvitation);
+    public record UserRow(ApplicationUser User, List<string> ApplicationNames, bool HasPendingInvitation, long? AvatarVersion = null);
 
     public IReadOnlyList<UserRow> Users { get; private set; } = [];
 
@@ -32,10 +33,13 @@ public class IndexModel(DennisDbContext dbContext) : PageModel
             .OrderByDescending(i => i.CreatedAtUtc)
             .ToListAsync(ct);
 
+        var avatarVersions = await avatarService.GetVersionsAsync(ct);
+
         Users = users.Select(u => new UserRow(
             u,
             assignments.Where(a => a.UserId == u.Id && a.Application is not null)
                 .Select(a => a.Application!.Name).OrderBy(n => n).ToList(),
-            false)).ToList();
+            false,
+            avatarVersions.TryGetValue(u.Id, out var version) ? version : null)).ToList();
     }
 }

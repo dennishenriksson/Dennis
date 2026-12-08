@@ -68,6 +68,10 @@ dotnet ef migrations script --idempotent --project src/Dennis.Modules.FamilyAI -
 Review both scripts, then execute them (portal first). Repeat for every release that contains
 new migrations. Never run destructive scripts without a fresh backup.
 
+Data seeds that contain personal data (e.g. `artifacts/seed-avatar-dennis.sql`, a profile
+picture) are generated locally into the gitignored `artifacts/` folder and run manually after
+the migrations. Profile pictures can equally be uploaded through the UI after deploying.
+
 ## 5. Deploy the application
 
 ### Option A — GitHub Actions (recommended)

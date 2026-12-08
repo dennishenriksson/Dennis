@@ -15,6 +15,10 @@
 {
     <div class="alert alert-success" role="status">@Model.StatusMessage</div>
 }
+@if (Model.AvatarError is not null)
+{
+    <div class="alert alert-error" role="alert">@Model.AvatarError</div>
+}
 
 @if (Model.NewRecoveryCodes.Count > 0)
 {
@@ -32,6 +36,11 @@
         </ul>
     </div>
 }
+
+<div class="card" style="max-width:560px; margin-bottom:var(--space-4)">
+    <h2>Profilbild</h2>
+    <partial name="_AvatarEditor" model='new Dennis.Web.Pages.Shared.AvatarEditorViewModel(new Dennis.Web.Pages.Shared.AvatarViewModel(Model.UserId, Model.DisplayName, Model.AvatarVersion, "avatar-lg"))' />
+</div>
 
 <div class="card" style="max-width:560px; margin-bottom:var(--space-4)">
     <h2>Byt lösenord</h2>

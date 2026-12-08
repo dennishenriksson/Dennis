@@ -17,6 +17,7 @@ public class DennisDbContext(DbContextOptions<DennisDbContext> options)
     public DbSet<UserApplication> UserApplications => Set<UserApplication>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+    public DbSet<UserAvatar> UserAvatars => Set<UserAvatar>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -66,6 +67,18 @@ public class DennisDbContext(DbContextOptions<DennisDbContext> options)
             e.Property(a => a.UserId).HasMaxLength(450);
             e.Property(a => a.TargetId).HasMaxLength(450);
             e.Property(a => a.Details).HasMaxLength(1024);
+        });
+
+        builder.Entity<UserAvatar>(e =>
+        {
+            e.ToTable("UserAvatars", "portal");
+            e.HasKey(a => a.UserId);
+            e.Property(a => a.UserId).HasMaxLength(450);
+            e.Property(a => a.ContentType).HasMaxLength(64);
+            e.HasOne<ApplicationUser>()
+                .WithOne()
+                .HasForeignKey<UserAvatar>(a => a.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<DataProtectionKey>().ToTable("DataProtectionKeys", "portal");

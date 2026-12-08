@@ -72,7 +72,7 @@
                     <tr>
                         <td>
                             <div class="cell-person">
-                                <span class="avatar avatar-sm">@(string.IsNullOrEmpty(row.User.DisplayName) ? "?" : row.User.DisplayName[..1].ToUpperInvariant())</span>
+                                <partial name="_Avatar" model='new Dennis.Web.Pages.Shared.AvatarViewModel(row.User.Id, row.User.DisplayName, row.AvatarVersion, "avatar-sm")' />
                                 <div>
                                     <strong>@row.User.DisplayName</strong>
                                     @if (row.User.IsOwner)

@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 using System.Text;
 using Dennis.Core.Abstractions;
 using Dennis.Infrastructure.Identity;
+using Dennis.Infrastructure.Services;
+using Dennis.Web.Pages.Shared;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -11,10 +13,18 @@ namespace Dennis.Web.Pages.Account;
 public class ProfileModel(
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
+    UserAvatarService avatarService,
     IAuditLogger auditLogger) : PageModel
 {
     [TempData]
     public string? StatusMessage { get; set; }
+
+    [TempData]
+    public string? AvatarError { get; set; }
+
+    public string UserId { get; private set; } = string.Empty;
+
+    public long? AvatarVersion { get; private set; }
 
     [BindProperty]
     public PasswordInput Password { get; set; } = new();
@@ -161,8 +171,56 @@ public class ProfileModel(
         return RedirectToPage();
     }
 
+    public async Task<IActionResult> OnPostUploadAvatarAsync(IFormFile? avatar, CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(User);
+        if (user is null)
+        {
+            return RedirectToPage("Login");
+        }
+
+        if (avatar is null || avatar.Length == 0)
+        {
+            AvatarError = "Välj en bild att ladda upp.";
+            return RedirectToPage();
+        }
+
+        await using var stream = avatar.OpenReadStream();
+        var result = await avatarService.SetAsync(user.Id, stream, ct);
+        if (result != AvatarUpdateResult.Updated)
+        {
+            AvatarError = AvatarViewModel.UploadErrorMessage(result);
+            return RedirectToPage();
+        }
+
+        await signInManager.RefreshSignInAsync(user);
+        await auditLogger.LogAsync("account", "avatar-updated", user.Id, cancellationToken: ct);
+        StatusMessage = "Profilbilden har uppdaterats.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostRemoveAvatarAsync(CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(User);
+        if (user is null)
+        {
+            return RedirectToPage("Login");
+        }
+
+        if (await avatarService.RemoveAsync(user.Id, ct))
+        {
+            await signInManager.RefreshSignInAsync(user);
+            await auditLogger.LogAsync("account", "avatar-removed", user.Id, cancellationToken: ct);
+        }
+
+        StatusMessage = "Profilbilden har tagits bort.";
+        return RedirectToPage();
+    }
+
     private async Task LoadAsync(ApplicationUser user, bool setup2fa)
     {
+        UserId = user.Id;
+        AvatarVersion = await avatarService.GetVersionAsync(user.Id);
         DisplayName = user.DisplayName;
         Email = user.Email ?? "";
         TwoFactorEnabled = await userManager.GetTwoFactorEnabledAsync(user);

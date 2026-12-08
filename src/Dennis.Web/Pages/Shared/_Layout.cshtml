@@ -5,6 +5,8 @@
     var isOwner = User.HasClaim(AuthorizationConstants.OwnerClaimType, "true");
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
     var fullWidth = ViewData["FullWidth"] as bool? == true;
+    var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
+    var avatarVersion = Dennis.Web.Pages.Shared.AvatarViewModel.VersionFromClaims(User);
 }
 <!DOCTYPE html>
 <html lang="sv">
@@ -44,7 +46,7 @@
                     </button>
                     <details class="user-menu">
                         <summary aria-label="Användarmeny">
-                            <span class="avatar avatar-sm">@(string.IsNullOrEmpty(displayName) ? "?" : displayName[..1].ToUpperInvariant())</span>
+                            <partial name="_Avatar" model='new Dennis.Web.Pages.Shared.AvatarViewModel(userId, displayName, avatarVersion, "avatar-sm")' />
                         </summary>
                         <div class="user-menu-panel">
                             <div class="user-menu-header">

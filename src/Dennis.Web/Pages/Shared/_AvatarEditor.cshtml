@@ -1,0 +1,20 @@
+@model Dennis.Web.Pages.Shared.AvatarEditorViewModel
+<div class="avatar-editor">
+    <partial name="_Avatar" model="Model.Avatar" />
+    <div class="avatar-editor-actions">
+        <form method="post" enctype="multipart/form-data" asp-page-handler="UploadAvatar" asp-route-id="@Model.RouteId">
+            <label for="avatar-file" class="visually-hidden">Välj bild</label>
+            <input id="avatar-file" name="avatar" type="file" accept="image/png,image/jpeg,image/webp" required />
+            <button type="submit" class="btn btn-outline btn-sm">Ladda upp</button>
+        </form>
+        <p class="muted" style="margin:0; font-size:var(--font-size-xs)">
+            PNG, JPEG eller WebP, max 8 MB. Bilden beskärs till en kvadrat och metadata (t.ex. plats) tas bort.
+        </p>
+        @if (Model.Avatar.Version is not null)
+        {
+            <form method="post" asp-page-handler="RemoveAvatar" asp-route-id="@Model.RouteId">
+                <button type="submit" class="btn btn-ghost btn-sm">Ta bort bild</button>
+            </form>
+        }
+    </div>
+</div>

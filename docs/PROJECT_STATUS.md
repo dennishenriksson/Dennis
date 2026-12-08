@@ -2,11 +2,11 @@
 
 > Keep this file accurate. It is the resume point for future development sessions.
 
-Last updated: 2026-12-06
+Last updated: 2026-12-08
 
 ## Current state: deployed and running on MonsterASP (`https://dennis.runasp.net`)
 
-The solution builds, all automated tests pass (19 unit, 23 integration, 5 Playwright E2E),
+The solution builds, all automated tests pass (22 unit, 26 integration, 5 Playwright E2E),
 and `dotnet publish` produces a deployable artifact. Known gaps (not yet production-ready):
 owner binding relies on `Portal:OwnerEmail` + `IsOwner` rather than a persisted immutable owner
 ID; per-user live session concurrency is not enforced in the app (managed agents carry
@@ -17,7 +17,9 @@ English localization is incomplete.
 **Deployment (2026-12-06):** deployed via WebDeploy to `dennis.runasp.net` (site114882) with
 environment variables set in the MonsterASP panel and database migrations applied from the
 idempotent scripts. `/health` returns 200 over HTTPS. Releases containing new migrations
-(e.g. `AddManagedElevenLabsAgent`) require running the regenerated scripts **before** deploying.
+(e.g. `AddManagedElevenLabsAgent`, `AddUserAvatars`) require running the regenerated scripts
+**before** deploying. Pending for the next deploy: `migrate-familyai.sql`, `migrate-portal.sql`,
+then the local-only `artifacts/seed-avatar-dennis.sql` (owner's profile picture).
 
 ### Implemented
 
@@ -40,6 +42,11 @@ idempotent scripts. `/health` returns 200 over HTTPS. Releases containing new mi
 - Password reset, lockout, per-IP auth rate limiting, TOTP 2FA + recovery codes
 - Session revocation (self-service and admin), disabled accounts lose access within minutes
 - Owner-only admin: users, invitations, app access, audit log, integration status page
+- Profile pictures (`portal.UserAvatars`): self-service on the profile page and by the owner in
+  user admin; uploads are decoded with SkiaSharp, EXIF-orientated, center-cropped to 512×512 and
+  re-encoded as WebP (metadata stripped). Served from `/account/avatar/{userId}` to the user
+  and the owner only; the topbar uses a `dennis:avatar` version claim for cache busting.
+  Personal photos are never committed (public repo) — keep originals in `artifacts/avatars/`.
 - Dynamic `AppAccess:<key>` policies enforced server-side on pages and APIs
 - Security headers + CSP; Data Protection keys persisted in DB (`dennis-portal` discriminator)
 

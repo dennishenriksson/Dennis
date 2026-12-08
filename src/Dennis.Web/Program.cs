@@ -232,6 +232,30 @@ app.UseAuthorization();
 app.MapRazorPages();
 app.MapHealthChecks("/health").AllowAnonymous();
 
+// Profile pictures: visible to the user themselves and to the portal owner only.
+app.MapGet("/account/avatar/{userId}", async (string userId, HttpContext context,
+    UserAvatarService avatarService, IAuthorizationService authorizationService, CancellationToken ct) =>
+{
+    var currentUserId = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    if (currentUserId != userId
+        && !(await authorizationService.AuthorizeAsync(context.User, AuthorizationConstants.PortalOwnerPolicy)).Succeeded)
+    {
+        return Results.NotFound();
+    }
+
+    var avatar = await avatarService.GetAsync(userId, ct);
+    if (avatar is null)
+    {
+        return Results.NotFound();
+    }
+
+    // Versioned URLs (?v=ticks) never change content, so they can be cached privately for long.
+    context.Response.Headers.CacheControl = context.Request.Query.ContainsKey("v")
+        ? "private, max-age=31536000, immutable"
+        : "private, no-cache";
+    return Results.File(avatar.Data, avatar.ContentType);
+});
+
 foreach (var module in modules)
 {
     module.MapEndpoints(app);
